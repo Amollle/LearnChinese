@@ -20,6 +20,16 @@ export type CoachWord = {
   addedAt: number;
 };
 
+/** The learner's verdict on one thing the AI said in free talk. */
+export type AiVerdict = {
+  /** The reply itself, which is what gets fed back to the AI as an example. */
+  zh: string;
+  /** True for a thumbs up, false for a thumbs down. */
+  good: boolean;
+  /** When it was given (ms). */
+  at: number;
+};
+
 /** One day's activity, so the weekly report can talk about trends. */
 export type DayLog = {
   /** XP earned that day. */
@@ -74,6 +84,10 @@ export type Progress = {
   coachWords?: CoachWord[];
   /** The last sixty days of activity, keyed by date, for the weekly report. */
   days?: Record<string, DayLog>;
+  /** Badges already earned and celebrated, so none is shown twice or lost. */
+  badges?: string[];
+  /** The learner's thumbs up and down on AI replies, newest last. */
+  aiFeedback?: AiVerdict[];
   /** The most recent weekly report, kept so it is not rewritten on every visit. */
   weeklyReport?: WeeklyReport;
   /** When this copy was last saved (used to pick the newest copy between phone and cloud). */

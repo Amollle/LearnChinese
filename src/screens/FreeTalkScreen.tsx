@@ -18,6 +18,7 @@ import { useProgress } from '../context/ProgressContext';
 import { allWords } from '../data/lessons';
 import { playChinese } from '../services/audio';
 import { AiLine, AiUnavailable, ChatLine, Coaching, getCoaching, takeTurn } from '../services/ai';
+import type { AiVerdict } from '../services/progressStore';
 import { colors, radius } from '../theme';
 
 /** Starting points for a free conversation. The learner can also type their own. */
@@ -42,7 +43,7 @@ type Msg = {
 };
 
 export default function FreeTalkScreen({ onClose }: { onClose: () => void }) {
-  const { progress, addXp, coachWords, addCoachWords } = useProgress();
+  const { progress, addXp, coachWords, addCoachWords, rateAiReply } = useProgress();
   const [situation, setSituation] = useState<string | null>(null);
   const [topicText, setTopicText] = useState('');
 
@@ -105,6 +106,8 @@ export default function FreeTalkScreen({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       onXp={addXp}
       onSaveWords={addCoachWords}
+      feedback={progress.aiFeedback ?? []}
+      onRate={rateAiReply}
     />
   );
 }
@@ -121,12 +124,16 @@ function Chat({
   onClose,
   onXp,
   onSaveWords,
+  feedback,
+  onRate,
 }: {
   situation: string;
   known: string[];
   onClose: () => void;
   onXp: (n: number) => void;
   onSaveWords: (words: { zh: string; py: string; en: string; why?: string; addedAt: number }[]) => void;
+  feedback: AiVerdict[];
+  onRate: (zh: string, good: boolean) => void;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [suggestions, setSuggestions] = useState<AiLine[]>([]);
@@ -144,13 +151,19 @@ function Chat({
 
   const historyFor = (msgs: Msg[]): ChatLine[] => msgs.map((m) => ({ role: m.from, zh: m.zh }));
 
+  // What the learner has made of the partner's replies, here and in past
+  // talks. Sent with every turn so a thumbs down keeps steering it.
+  const avoid = feedback.filter((f) => !f.good).slice(-6).map((f) => f.zh);
+  const liked = feedback.filter((f) => f.good).slice(-6).map((f) => f.zh);
+  const verdictOf = (zh: string) => feedback.find((f) => f.zh === zh.trim())?.good;
+
   /** Open the conversation once. */
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     (async () => {
       try {
-        const r = await takeTurn({ situation, known, history: [] });
+        const r = await takeTurn({ situation, known, history: [], avoid, liked });
         setMessages([{ from: 'partner', ...r.partner }]);
         setSuggestions(r.suggestions);
         playChinese(r.partner.zh);
@@ -183,7 +196,7 @@ function Chat({
     setBusy(true);
 
     try {
-      const r = await takeTurn({ situation, known, history: historyFor(base), said });
+      const r = await takeTurn({ situation, known, history: historyFor(base), said, avoid, liked });
       setMessages([
         ...base,
         { ...mine, understood: r.understood, note: r.note },
@@ -209,6 +222,52 @@ function Chat({
     setMessages(messages.slice(0, index));
     setSuggestions([]);
     setEnded(false);
+  };
+
+  /**
+   * Ask for another go at a reply the learner did not like. The rejected
+   * line goes along as something to avoid, so the second attempt is a real
+   * second attempt rather than a reroll of the same dice.
+   */
+  const regenerate = async (index: number) => {
+    if (busy) return;
+    const rejected = messages[index].zh;
+    onRate(rejected, false);
+    const before = messages.slice(0, index);
+    const lastIsMine = before.length > 0 && before[before.length - 1].from === 'me';
+    const mine = lastIsMine ? before[before.length - 1] : null;
+    const base = lastIsMine ? before.slice(0, -1) : before;
+
+    const keep = messages;
+    setMessages(before);
+    setSuggestions([]);
+    setEnded(false);
+    setError(null);
+    setBusy(true);
+    try {
+      const r = await takeTurn({
+        situation,
+        known,
+        history: historyFor(base),
+        said: mine?.zh,
+        avoid: [...avoid, rejected],
+        liked,
+      });
+      setMessages([
+        ...base,
+        ...(mine ? [{ ...mine, understood: r.understood, note: r.note }] : []),
+        { from: 'partner', ...r.partner },
+      ]);
+      setSuggestions(r.suggestions);
+      playChinese(r.partner.zh);
+      if (r.ended) setEnded(true);
+    } catch (e) {
+      // nothing was lost — put the conversation back as it was
+      setMessages(keep);
+      setError(friendly(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const finish = async () => {
@@ -257,13 +316,29 @@ function Chat({
           m.from === 'partner' ? (
             <View key={i} style={styles.npcRow}>
               <Text style={styles.avatar}>🙂</Text>
-              <Pressable onPress={() => playChinese(m.zh)} style={[styles.bubble, styles.npcBubble]}>
-                <Text style={styles.bubbleZh}>
-                  {m.zh} <Text style={styles.replay}>🔊</Text>
-                </Text>
-                {showPinyin && !!m.py && <Text style={styles.bubblePy}>{m.py}</Text>}
-                {showEnglish && !!m.en && <Text style={styles.bubbleEn}>{m.en}</Text>}
-              </Pressable>
+              <View style={styles.npcCol}>
+                <Pressable onPress={() => playChinese(m.zh)} style={[styles.bubble, styles.npcBubble]}>
+                  <Text style={styles.bubbleZh}>
+                    {m.zh} <Text style={styles.replay}>🔊</Text>
+                  </Text>
+                  {showPinyin && !!m.py && <Text style={styles.bubblePy}>{m.py}</Text>}
+                  {showEnglish && !!m.en && <Text style={styles.bubbleEn}>{m.en}</Text>}
+                </Pressable>
+                <View style={styles.rateRow}>
+                  <Pressable onPress={() => onRate(m.zh, true)} hitSlop={8} accessibilityLabel="Good reply">
+                    <Text style={[styles.rate, verdictOf(m.zh) === true && styles.rateOn]}>👍</Text>
+                  </Pressable>
+                  <Pressable onPress={() => onRate(m.zh, false)} hitSlop={8} accessibilityLabel="Unhelpful reply">
+                    <Text style={[styles.rate, verdictOf(m.zh) === false && styles.rateOn]}>👎</Text>
+                  </Pressable>
+                  {verdictOf(m.zh) === true && <Text style={styles.rateNote}>Noted — more like this</Text>}
+                  {verdictOf(m.zh) === false && (
+                    <Pressable onPress={() => regenerate(i)} disabled={busy} hitSlop={6}>
+                      <Text style={[styles.rateFix, busy && { opacity: 0.4 }]}>Try a different reply</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
             </View>
           ) : (
             <View key={i} style={styles.meRow}>
@@ -447,6 +522,12 @@ const styles = StyleSheet.create({
   heardText: { fontSize: 12, color: colors.muted, textAlign: 'right' },
   heardFix: { fontSize: 12, color: colors.red, fontWeight: '700', marginTop: 2 },
   noteText: { fontSize: 13, color: colors.jade, fontWeight: '600', marginTop: 4, textAlign: 'right', maxWidth: '92%' },
+  npcCol: { flexShrink: 1, alignItems: 'flex-start' },
+  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, marginLeft: 4 },
+  rate: { fontSize: 15, opacity: 0.35 },
+  rateOn: { opacity: 1 },
+  rateNote: { fontSize: 11, color: colors.jade, fontWeight: '700' },
+  rateFix: { fontSize: 12, color: colors.red, fontWeight: '700' },
 
   errorCard: { backgroundColor: colors.wrongSoft, borderWidth: 1, borderColor: colors.wrong },
   errorText: { fontSize: 14, color: colors.wrong, fontWeight: '600' },

@@ -115,12 +115,21 @@ async function call<T>(payload: Record<string, unknown>): Promise<T> {
   }
 }
 
-/** The partner's next line. Omit `said` for the opening greeting. */
+/**
+ * The partner's next line. Omit `said` for the opening greeting.
+ *
+ * `avoid` and `liked` are replies the learner gave a thumbs down and a
+ * thumbs up to earlier. They are sent on every turn, not only straight
+ * after a rating, so a verdict keeps steering the conversation rather than
+ * applying once and being forgotten.
+ */
 export function takeTurn(args: {
   situation: string;
   known: string[];
   history: ChatLine[];
   said?: string;
+  avoid?: string[];
+  liked?: string[];
 }): Promise<TurnResult> {
   return call<TurnResult>({ action: 'turn', ...args });
 }

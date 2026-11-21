@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabaseConfigured } from '../lib/supabase';
-import { CoachWord, DayLog, emptyProgress, localProgressStore, Progress, ProgressStore, WeeklyReport } from '../services/progressStore';
+import { AiVerdict, CoachWord, DayLog, emptyProgress, localProgressStore, Progress, ProgressStore, WeeklyReport } from '../services/progressStore';
 import { supabaseProgressStore } from '../services/supabaseProgressStore';
 import { current as currentPet, PetState } from '../pet/petLogic';
 
@@ -36,6 +36,9 @@ function yesterdayKey() {
   d.setDate(d.getDate() - 1);
   return dateKey(d);
 }
+
+/** How many verdicts on AI replies to keep. Only the recent ones steer it. */
+const KEEP_VERDICTS = 30;
 
 /** How many days of the activity log to keep, so saved progress stays small. */
 const KEEP_DAYS = 60;
@@ -110,6 +113,8 @@ type ProgressContextValue = {
   adoptPet: (pet: PetState) => void;
   /** This lesson's checkpoint quiz has been passed — its bonus is paid once. */
   passCheckpoint: (lessonId: string) => void;
+  markBadgesSeen: (ids: string[]) => void;
+  rateAiReply: (zh: string, good: boolean) => void;
   /** A story was finished (XP only the first time). */
   markStoryRead: (id: string, xp: number) => void;
   /** Words the AI coach saved after a free-talk conversation, newest first. */
@@ -259,6 +264,30 @@ export function ProgressProvider({ userId, children }: { userId: string; childre
     }));
   }, []);
 
+  /** Write badges down as earned, so they are celebrated once and never lost. */
+  const markBadgesSeen = useCallback((ids: string[]) => {
+    if (!ids.length) return;
+    setProgress((p) => {
+      const add = ids.filter((id) => !(p.badges ?? []).includes(id));
+      return add.length ? { ...p, badges: [...(p.badges ?? []), ...add] } : p;
+    });
+  }, []);
+
+  /**
+   * Record what the learner thought of something the AI said. The newest
+   * verdicts are what free talk sends back to the AI as examples, so only the
+   * last few are worth keeping.
+   */
+  const rateAiReply = useCallback((zh: string, good: boolean) => {
+    const said = zh.trim();
+    if (!said) return;
+    setProgress((p) => {
+      const rest = (p.aiFeedback ?? []).filter((f) => f.zh !== said);
+      const next: AiVerdict[] = [...rest, { zh: said, good, at: Date.now() }];
+      return { ...p, aiFeedback: next.slice(-KEEP_VERDICTS) };
+    });
+  }, []);
+
   const passCheckpoint = useCallback((lessonId: string) => {
     setProgress((p) =>
       (p.checkpoints ?? []).includes(lessonId)
@@ -315,7 +344,7 @@ export function ProgressProvider({ userId, children }: { userId: string; childre
   }, [userId]);
 
   return (
-    <ProgressContext.Provider value={{ progress, ready, isLearned, markLearned, addXp, recordQuiz, recordAnswer, completeLesson, dueWordIds, placeOut, dailyGoal, setDailyGoal, updatePet, markWritten, awardCoins, awardCheckpoint, adoptPet, passCheckpoint, markStoryRead, coachWords, addCoachWords, removeCoachWord, saveWeeklyReport, resetAll }}>
+    <ProgressContext.Provider value={{ progress, ready, isLearned, markLearned, addXp, recordQuiz, recordAnswer, completeLesson, dueWordIds, placeOut, dailyGoal, setDailyGoal, updatePet, markWritten, awardCoins, awardCheckpoint, adoptPet, passCheckpoint, markBadgesSeen, rateAiReply, markStoryRead, coachWords, addCoachWords, removeCoachWord, saveWeeklyReport, resetAll }}>
       {children}
     </ProgressContext.Provider>
   );

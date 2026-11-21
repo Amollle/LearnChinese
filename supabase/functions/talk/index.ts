@@ -181,16 +181,38 @@ const PERSONA =
   `Stay in your role and keep the conversation about the situation. ` +
   `Reply in Simplified Chinese, at most two short sentences per turn — usually one.`;
 
+/** The learner's thumbs up and down on earlier replies, as a nudge to the model. */
+function verdictRule(avoid: string[], liked: string[]) {
+  let out = '';
+  if (avoid.length) {
+    out +=
+      `\n\nThe learner gave these earlier replies of yours a thumbs down. ` +
+      `Do not say them again, and move away from that kind of reply — try different wording, ` +
+      `a different question, or a shorter and simpler sentence:\n` +
+      avoid.map((a) => `- ${a}`).join('\n');
+  }
+  if (liked.length) {
+    out +=
+      `\n\nThe learner gave these a thumbs up, so this is the kind of reply to keep making:\n` +
+      liked.map((a) => `- ${a}`).join('\n');
+  }
+  return out;
+}
+
 async function handleTurn(body: {
   situation?: string;
   known?: string[];
   history?: Line[];
   said?: string;
+  avoid?: string[];
+  liked?: string[];
 }) {
   const situation = String(body.situation ?? 'a friendly everyday chat');
   const known = Array.isArray(body.known) ? body.known.map(String) : [];
   const history = Array.isArray(body.history) ? body.history.slice(-20) : [];
   const said = body.said ? String(body.said).slice(0, 500) : '';
+  const avoid = Array.isArray(body.avoid) ? body.avoid.slice(-6).map((a) => String(a).slice(0, 200)) : [];
+  const liked = Array.isArray(body.liked) ? body.liked.slice(-6).map((a) => String(a).slice(0, 200)) : [];
 
   const transcript = history.map((l) => `${l.role === 'me' ? 'Learner' : 'You'}: ${l.zh}`).join('\n');
 
@@ -209,7 +231,8 @@ async function handleTurn(body: {
     `Set "ended" to true only when the situation has reached a natural finish. ` +
     `"understood" matters: the learner is dictating with their phone, so their words may have come out wrong. ` +
     `Say what you think they meant so they can correct you. ` +
-    `Keep "note" encouraging and leave it null when their Chinese was fine — do not nitpick.`;
+    `Keep "note" encouraging and leave it null when their Chinese was fine — do not nitpick.` +
+    verdictRule(avoid, liked);
 
   const prompt = said
     ? `Conversation so far:\n${transcript || '(nothing yet)'}\n\nThe learner just said: ${said}\n\nReply.`

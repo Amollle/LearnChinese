@@ -10,6 +10,8 @@ import { current, moodOf } from './src/pet/petLogic';
 import { SettingsProvider } from './src/context/SettingsContext';
 import { lessons } from './src/data/lessons';
 import AuthScreen from './src/screens/AuthScreen';
+import AwardsScreen from './src/screens/AwardsScreen';
+import BadgeAlert from './src/components/BadgeAlert';
 import HomeScreen from './src/screens/HomeScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
@@ -94,6 +96,7 @@ function Main() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [awardsOpen, setAwardsOpen] = useState(false);
   const [quizPreset, setQuizPreset] = useState<string | null>(null);
   // the open book in the Stories tab (null = the bookshelf)
   const [storyId, setStoryId] = useState<string | null>(null);
@@ -111,6 +114,10 @@ function Main() {
         setReportOpen(false);
         return true;
       }
+      if (awardsOpen) {
+        setAwardsOpen(false);
+        return true;
+      }
       if (reviewOpen) {
         setReviewOpen(false);
         return true;
@@ -126,7 +133,7 @@ function Main() {
       return false;
     });
     return () => sub.remove();
-  }, [openLessonId, tab, reviewOpen, settingsOpen, reportOpen]);
+  }, [openLessonId, tab, reviewOpen, settingsOpen, reportOpen, awardsOpen]);
 
   if (!ready) {
     return (
@@ -139,11 +146,13 @@ function Main() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <View style={{ flex: 1, paddingBottom: openLesson || reviewOpen || settingsOpen || reportOpen || (tab === 'talk' && talkOpen) ? insets.bottom : 0 }}>
+      <View style={{ flex: 1, paddingBottom: openLesson || reviewOpen || settingsOpen || reportOpen || awardsOpen || (tab === 'talk' && talkOpen) ? insets.bottom : 0 }}>
         {settingsOpen ? (
           <SettingsScreen onClose={() => setSettingsOpen(false)} />
         ) : reportOpen ? (
           <WeeklyReportScreen onClose={() => setReportOpen(false)} />
+        ) : awardsOpen ? (
+          <AwardsScreen onClose={() => setAwardsOpen(false)} />
         ) : reviewOpen ? (
           <ReviewScreen onClose={() => setReviewOpen(false)} />
         ) : openLesson ? (
@@ -164,6 +173,7 @@ function Main() {
             onOpenPet={() => setTab('pet')}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenReport={() => setReportOpen(true)}
+            onOpenAwards={() => setAwardsOpen(true)}
           />
         ) : tab === 'learn' ? (
           <LessonsScreen onOpenLesson={setOpenLessonId} />
@@ -180,7 +190,7 @@ function Main() {
         )}
       </View>
 
-      {!openLesson && !reviewOpen && !settingsOpen && !reportOpen && !(tab === 'talk' && talkOpen) && (
+      {!openLesson && !reviewOpen && !settingsOpen && !reportOpen && !awardsOpen && !(tab === 'talk' && talkOpen) && (
         <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
           {tabs.map((t) => {
             const active = t.key === tab;
@@ -196,6 +206,9 @@ function Main() {
           })}
         </View>
       )}
+
+      {/* Mounted once here so a badge can arrive whatever screen you are on. */}
+      <BadgeAlert />
     </View>
   );
 }

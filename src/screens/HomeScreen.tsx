@@ -4,6 +4,7 @@ import { Card, ProgressBar, SpeakButton } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import GoalPicker from '../components/GoalPicker';
 import { todayKey, useProgress } from '../context/ProgressContext';
+import { badges, earnedCount } from '../data/badges';
 import { allWords, lessons } from '../data/lessons';
 import { scenarios } from '../data/conversations';
 import { pictographs } from '../data/pictographs';
@@ -41,6 +42,7 @@ export default function HomeScreen({
   onOpenPet,
   onOpenSettings,
   onOpenReport,
+  onOpenAwards,
 }: {
   onOpenLesson: (id: string) => void;
   onOpenTab: (tab: JumpTab) => void;
@@ -48,6 +50,7 @@ export default function HomeScreen({
   onOpenPet: () => void;
   onOpenSettings: () => void;
   onOpenReport: () => void;
+  onOpenAwards: () => void;
 }) {
   const { progress, dueWordIds, dailyGoal } = useProgress();
   const [goalPickerOpen, setGoalPickerOpen] = useState(false);
@@ -227,6 +230,13 @@ export default function HomeScreen({
           onPress={() => onOpenTab('stories')}
         />
         <Tile emoji="🐼" label="Panda" badge={petBadge} tint={colors.jadeSoft} highlight={rewardWaiting} onPress={onOpenPet} />
+        <Tile
+          emoji="🏅"
+          label="Badges"
+          badge={`${earnedCount(progress)}/${badges.length}`}
+          tint={colors.goldSoft}
+          onPress={onOpenAwards}
+        />
       </Row>
 
       <Card style={styles.wotd}>
