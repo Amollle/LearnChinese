@@ -26,6 +26,13 @@ export interface AuthService {
   verifyEmail(email: string, code: string): Promise<User>;
   /** Send the confirmation code again. */
   resendCode(email: string): Promise<void>;
+  /**
+   * Remove the account and everything in it, for good.
+   *
+   * Apple requires this of any app that lets people sign up
+   * (App Store Review Guideline 5.1.1(v)).
+   */
+  deleteAccount(): Promise<void>;
 }
 
 /** Thrown by signUp/logIn when the account exists but the email isn't confirmed yet. */
@@ -126,5 +133,14 @@ export const localAuthService: AuthService = {
     if (!account) return;
     accounts[user.email] = { ...account, user };
     await writeAccounts(accounts);
+  },
+
+  async deleteAccount() {
+    const email = await AsyncStorage.getItem(SESSION_KEY);
+    if (!email) return;
+    const accounts = await readAccounts();
+    delete accounts[email];
+    await writeAccounts(accounts);
+    await AsyncStorage.removeItem(SESSION_KEY);
   },
 };

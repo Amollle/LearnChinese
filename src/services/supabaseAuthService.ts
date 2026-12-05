@@ -106,6 +106,43 @@ export const supabaseAuthService: AuthService = {
     if (error) throw new Error(friendly(error.message));
   },
 
+  /**
+   * Deleting an account needs a key that can read and write everything,
+   * which must never be on a phone. So the app asks the server to do it:
+   * see supabase/functions/delete-account. The server works out who is
+   * asking from the login token, so this can only ever delete you.
+   */
+  async deleteAccount() {
+    const { data } = await client().auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new Error('Please log in again to delete your account.');
+
+    const base = process.env.EXPO_PUBLIC_SUPABASE_URL;
+    let res: Response;
+    try {
+      res = await fetch(`${base}/functions/v1/delete-account`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      });
+    } catch {
+      throw new Error('Can’t reach the server. Check your internet connection and try again.');
+    }
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      let message = 'Could not delete your account. Please try again.';
+      try {
+        const parsed = JSON.parse(text);
+        if (typeof parsed.error === 'string') message = parsed.error;
+      } catch {
+        // the server did not send a readable reason; keep the plain one
+      }
+      throw new Error(message);
+    }
+
+    await client().auth.signOut().catch(() => {});
+  },
+
   async updateUser(user) {
     const { error } = await client()
       .from('profiles')

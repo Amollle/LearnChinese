@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 
 echo "==> Building the website"
 rm -rf dist
-WEB_BASE_URL="$BASE" npx expo export --platform web
+WEB_BASE_URL="$BASE" npm run build:web
 
 # GitHub Pages hides folders beginning with an underscore unless this is here,
 # and Expo puts the whole site inside _expo/.

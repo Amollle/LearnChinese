@@ -16,6 +16,7 @@ type AuthContextValue = {
   resendCode: (email: string) => Promise<void>;
   completePlacement: (level: string, startLessonId: string) => Promise<void>;
   retakePlacement: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -51,6 +52,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  // Deliberately does not clear the user here: the screen wipes the saved
+  // progress on this phone first, then logs out, so nothing is thrown away
+  // on this device until the server has confirmed the account is gone.
+  const deleteAccount = useCallback(() => auth.deleteAccount(), []);
+
   const update = useCallback(
     async (changes: Partial<User>) => {
       if (!user) return;
@@ -73,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const retakePlacement = useCallback(() => update({ placementDone: false }), [update]);
 
   return (
-    <AuthContext.Provider value={{ user, ready, signUp, logIn, logOut, verifyEmail, resendCode, completePlacement, retakePlacement }}>
+    <AuthContext.Provider value={{ user, ready, signUp, logIn, logOut, verifyEmail, resendCode, completePlacement, retakePlacement, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

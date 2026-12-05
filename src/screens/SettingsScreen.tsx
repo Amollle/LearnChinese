@@ -1,9 +1,10 @@
-import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useProgress } from '../context/ProgressContext';
 import { supabaseConfigured } from '../lib/supabase';
+import { PRIVACY_URL } from '../links';
 import { colors, radius } from '../theme';
 
 /**
@@ -12,8 +13,9 @@ import { colors, radius } from '../theme';
  * something away.
  */
 export default function SettingsScreen({ onClose }: { onClose: () => void }) {
-  const { user, logOut, retakePlacement } = useAuth();
+  const { user, logOut, retakePlacement, deleteAccount } = useAuth();
   const { progress, resetAll } = useProgress();
+  const [deleting, setDeleting] = useState(false);
 
   const confirmRetake = () =>
     Alert.alert(
@@ -34,6 +36,50 @@ export default function SettingsScreen({ onClose }: { onClose: () => void }) {
         { text: 'Reset everything', style: 'destructive', onPress: resetAll },
       ],
     );
+
+  // Deleting is asked twice on purpose: it is the one action here that
+  // cannot be undone, and it takes the account itself, not just progress.
+  const reallyDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      // The server goes first. If it fails, nothing on this phone is
+      // touched and the account is still there to try again.
+      await deleteAccount();
+      resetAll();
+      await logOut();
+    } catch (e) {
+      setDeleting(false);
+      Alert.alert(
+        'Could not delete your account',
+        e instanceof Error ? e.message : 'Please try again.',
+      );
+    }
+  };
+
+  const askOnceMore = () =>
+    Alert.alert('Last chance', 'There is no way to get your account back.', [
+      { text: 'Keep my account', style: 'cancel' },
+      { text: 'Delete for ever', style: 'destructive', onPress: reallyDelete },
+    ]);
+
+  const confirmDelete = () =>
+    Alert.alert(
+      'Delete your account?',
+      'This removes your account, your email address and all of your progress from our servers, for good. It cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete account', style: 'destructive', onPress: askOnceMore },
+      ],
+    );
+
+  // Apple requires a privacy policy anyone can read, so it lives on the
+  // website rather than inside the app, and this opens it in the browser.
+  const openPrivacy = () => {
+    Linking.openURL(PRIVACY_URL).catch(() =>
+      Alert.alert('Could not open the page', PRIVACY_URL),
+    );
+  };
 
   const confirmLogOut = () =>
     Alert.alert('Log out?', 'Your progress is saved — log back in any time to pick up where you left off.', [
@@ -78,8 +124,29 @@ export default function SettingsScreen({ onClose }: { onClose: () => void }) {
 
         <Text style={styles.note}>Each of these asks you to confirm before anything happens.</Text>
 
+        <Text style={styles.sectionLabel}>DELETE ACCOUNT</Text>
+        <Card style={styles.card}>
+          <Action
+            title={deleting ? 'Deleting…' : 'Delete my account'}
+            detail="Removes your account, your email and all your progress, everywhere. This cannot be undone."
+            onPress={confirmDelete}
+            danger
+            last
+          />
+        </Card>
+
+        <Text style={styles.sectionLabel}>ABOUT</Text>
+        <Card style={styles.card}>
+          <Action
+            title="Privacy policy"
+            detail="What TeChinese collects, where it is kept, and how to delete it. Opens in your browser."
+            onPress={openPrivacy}
+            last
+          />
+        </Card>
+
         <Text style={styles.version}>
-          App version 39 · Runs in a browser too · {supabaseConfigured ? 'synced to cloud ☁️' : 'saved on this phone'}
+          App version 41 · Runs in a browser too · {supabaseConfigured ? 'synced to cloud ☁️' : 'saved on this phone'}
         </Text>
       </ScrollView>
     </View>
