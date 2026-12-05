@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ProgressProvider, todayKey, useProgress } from './src/context/ProgressContext';
@@ -39,6 +39,11 @@ const tabs: { key: Tab; label: string; icon: string }[] = [
 ];
 
 export default function App() {
+  // the browser page behind the phone-width column, so the edges match
+  useEffect(() => {
+    if (Platform.OS === 'web') document.body.style.backgroundColor = colors.bg;
+  }, []);
+
   return (
     <SafeAreaProvider>
       <SettingsProvider>
@@ -232,7 +237,13 @@ function PetTab({ active, onPress }: { active: boolean; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: {
+    flex: 1,
+    backgroundColor: colors.bg,
+    // in a browser the app is a phone-width column in the middle of the
+    // window rather than a screen-wide stretch of one narrow layout
+    ...Platform.select({ web: { width: '100%', maxWidth: 480, alignSelf: 'center' }, default: {} }),
+  },
   loading: { alignItems: 'center', justifyContent: 'center' },
   tabBar: {
     flexDirection: 'row',

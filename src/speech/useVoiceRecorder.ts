@@ -82,7 +82,13 @@ export function useVoiceRecorder(onAudio: (samples: Float32Array, uri: string) =
   const start = async () => {
     setError(null);
     if (Platform.OS !== 'ios') {
-      setError('Speaking works on iPhone for now.');
+      // The tone scoring reads raw 16 kHz PCM, which only the iOS recorder
+      // produces here — a browser gives compressed WebM instead.
+      setError(
+        Platform.OS === 'web'
+          ? 'Speaking practice needs the iPhone app — everything else works here.'
+          : 'Speaking works on iPhone for now.',
+      );
       return;
     }
     const perm = await requestRecordingPermissionsAsync();

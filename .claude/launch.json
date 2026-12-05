@@ -2,10 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "start",
+      "name": "web",
       "runtimeExecutable": "/Users/amyli/.local/node/bin/node",
-      "runtimeArgs": ["node_modules/expo/bin/cli", "start"],
-      "port": 8081
+      "runtimeArgs": ["node_modules/expo/bin/cli", "start", "--web", "--port", "8082"],
+      "port": 8082
     }
   ]
 }
