@@ -7,7 +7,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "org.k12ventures.techinese"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,7 +17,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "org.k12ventures.techinese"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -28,6 +30,12 @@
           "microphonePermission": "Allow TeChinese to hear you practice speaking Chinese."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d6e4ad14-db59-4bf2-b472-c9c85e2bc9c8"
+      }
+    },
+    "owner": "amy_li"
   }
 }
