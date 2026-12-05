@@ -27,15 +27,15 @@ touch dist/.nojekyll
 
 # So that anyone opening the repository knows what it is and is not.
 cat > dist/README.md <<'README'
-# LearnChinese — website
+# TeChinese — website
 
-The built website for **LearnChinese**, the Mandarin learning app.
+The built website for **TeChinese**, the Mandarin learning app.
 
 Everything here is generated. There is no source code in this repository and
 nothing in it should be edited by hand: the next publish overwrites all of it.
 
 The app itself — lessons, artwork, every screen — lives in
-[LearnChinese](https://github.com/Amollle/LearnChinese), and the phone app is
+[TeChinese](https://github.com/Amollle/LearnChinese), and the phone app is
 built from that same source. To update this website, run this in that
 repository:
 
@@ -69,8 +69,8 @@ if git -C "$TMP" diff --cached --quiet; then
   exit 0
 fi
 
-git -C "$TMP" -c user.name="LearnChinese" -c user.email="noreply@example.com" \
-  commit -q -m "Website built from LearnChinese $(git rev-parse --short HEAD)"
+git -C "$TMP" -c user.name="TeChinese" -c user.email="noreply@example.com" \
+  commit -q -m "Website built from TeChinese $(git rev-parse --short HEAD)"
 git -C "$TMP" branch -M main
 git -C "$TMP" push -q -u origin main
 

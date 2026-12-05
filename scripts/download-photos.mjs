@@ -1,6 +1,6 @@
 // Downloads the stock photos used in the app (from Unsplash) into assets/photos,
 // so they are bundled inside the app and don't need to load on the phone.
-// Runs automatically from "Start LearnChinese.command". Safe to run again.
+// Runs automatically from "Start TeChinese.command". Safe to run again.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +21,7 @@ for (const id of ids) {
   if (fs.existsSync(file) && fs.statSync(file).size > 1000) continue;
   const url = `https://images.unsplash.com/${id}?fm=jpg&q=72&w=800&fit=crop&ixlib=rb-4.1.0`;
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 LearnChinese' } });
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 TeChinese' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length < 1000) throw new Error('file too small');

@@ -1,15 +1,15 @@
 #!/bin/bash
-# Double-click this file to start the LearnChinese app server.
+# Double-click this file to start the TeChinese app server.
 # Then scan the QR code with your iPhone's Camera app.
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.volta/bin:$PATH"
 [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
 LOG="start-log.txt"
 {
-  echo "=== LearnChinese start: $(date) ==="
+  echo "=== TeChinese start: $(date) ==="
   echo "node: $(command -v node) $(node -v 2>/dev/null)"
 } > "$LOG" 2>&1
-echo "Starting LearnChinese..."
+echo "Starting TeChinese..."
 if ! command -v npx >/dev/null 2>&1; then
   echo "Node.js is not installed. Install it from https://nodejs.org and double-click this file again." | tee -a "$LOG"
   read -p "Press Enter to close..."

@@ -1,4 +1,4 @@
-# LearnChinese
+# TeChinese
 
 A Mandarin learning app for English speakers: lessons in short parts, spaced
 repetition, handwriting, pronunciation scoring, graded stories, an AI

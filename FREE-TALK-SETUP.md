@@ -53,7 +53,7 @@ this if you have already done it.
 ## 3. Install the Supabase tool and point it at your project
 
 ```bash
-cd ~/Desktop/apps/LearnChinese && npm install --save-dev supabase
+cd ~/Desktop/apps/TeChinese && npm install --save-dev supabase
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 ```

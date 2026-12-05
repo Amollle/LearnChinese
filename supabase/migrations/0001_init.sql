@@ -1,4 +1,4 @@
--- LearnChinese database: user profiles and learning progress.
+-- TeChinese database: user profiles and learning progress.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,

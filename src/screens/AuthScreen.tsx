@@ -93,7 +93,7 @@ export default function AuthScreen() {
         <View style={styles.logo}>
           <Text style={styles.logoText}>学</Text>
         </View>
-        <Text style={styles.appName}>LearnChinese</Text>
+        <Text style={styles.appName}>TeChinese</Text>
         <Text style={styles.tagline}>Mandarin for English speakers, one word at a time.</Text>
         {!supabaseConfigured && <Text style={styles.offline}>Offline mode: accounts are saved on this phone only.</Text>}
 

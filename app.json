@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "LearnChinese",
-    "slug": "LearnChinese",
+    "name": "TeChinese",
+    "slug": "TeChinese",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -25,7 +25,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow LearnChinese to hear you practice speaking Chinese."
+          "microphonePermission": "Allow TeChinese to hear you practice speaking Chinese."
         }
       ]
     ]
