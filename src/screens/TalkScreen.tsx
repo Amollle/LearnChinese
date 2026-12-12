@@ -7,11 +7,13 @@ import { aiConfigured } from '../services/ai';
 import { colors } from '../theme';
 import ConversationScreen from './ConversationScreen';
 import FreeTalkScreen from './FreeTalkScreen';
+import PronunciationScreen from './PronunciationScreen';
 
 /** "Talk" tab: pick a real-life situation and have a mock conversation. */
 export default function TalkScreen({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [freeOpen, setFreeOpen] = useState(false);
+  const [sayOpen, setSayOpen] = useState(false);
   const open = scenarios.find((s) => s.id === openId);
 
   // the list is showing whenever this screen first appears
@@ -30,6 +32,12 @@ export default function TalkScreen({ onOpenChange }: { onOpenChange?: (open: boo
     onOpenChange?.(on);
   };
 
+  const setSay = (on: boolean) => {
+    setSayOpen(on);
+    onOpenChange?.(on);
+  };
+
+  if (sayOpen) return <PronunciationScreen onClose={() => setSay(false)} />;
   if (freeOpen) return <FreeTalkScreen onClose={() => setFree(false)} />;
   if (open) return <ConversationScreen scenario={open} onClose={() => setOpen(null)} />;
 
@@ -43,6 +51,25 @@ export default function TalkScreen({ onOpenChange }: { onOpenChange?: (open: boo
         Practice real conversations. Tap a reply or say it out loud — and if you're stuck, tap “I don't understand” for
         help.
       </Text>
+      <Pressable onPress={() => setSay(true)}>
+        {({ pressed }) => (
+          <Card style={[styles.card, styles.sayCard, pressed && { opacity: 0.85 }]}>
+            <View style={[styles.emojiWrap, styles.sayEmojiWrap]}>
+              <Text style={styles.emoji}>🎙️</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>
+                Say it out loud <Text style={styles.zh}>发音练习</Text>
+              </Text>
+              <Text style={styles.desc}>
+                Speak a word and get your tones scored one by one, with a tip for any you missed.
+              </Text>
+              <Text style={styles.partner}>Needs a microphone</Text>
+            </View>
+          </Card>
+        )}
+      </Pressable>
+
       <Pressable onPress={() => aiConfigured && setFree(true)} disabled={!aiConfigured}>
         {({ pressed }) => (
           <Card style={[styles.card, styles.freeCard, pressed && { opacity: 0.85 }]}>
@@ -104,5 +131,7 @@ const styles = StyleSheet.create({
   partner: { fontSize: 12, color: colors.jade, fontWeight: '700', marginTop: 5 },
   freeCard: { borderWidth: 2, borderColor: colors.gold },
   freeEmojiWrap: { backgroundColor: colors.jadeSoft },
+  sayCard: { borderWidth: 2, borderColor: colors.red },
+  sayEmojiWrap: { backgroundColor: colors.redSoft },
   sectionLabel: { fontSize: 12, fontWeight: '800', color: colors.muted, letterSpacing: 1, marginTop: 22 },
 });

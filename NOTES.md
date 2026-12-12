@@ -76,11 +76,27 @@ Supabase, not on Vercel, and those two are already Supabase secrets.
 `src/links.ts` to match, or the link inside the app points at the old
 address.
 
-## How the website differs from the phone app
+## Speaking practice on the web
 
-Everything works in a browser except **speaking practice**. Tone scoring
-needs raw 16 kHz audio and browsers hand back compressed WebM, so the
-microphone is phone-only and the app says so where it appears.
+It works in a browser now. The old reasoning here was wrong: tone scoring does
+need raw 16 kHz audio and `MediaRecorder` does hand back compressed WebM, but
+the browser can decode its own recording. `AudioContext.decodeAudioData` turns
+that WebM back into raw samples, `resampleTo16k` brings them to 16 kHz, and
+from there it is the same scoring the phone uses — same tone classifier, same
+feedback.
+
+Where it lives: `src/speech/webAudio.ts` decodes, `src/speech/useVoiceRecorder.ts`
+records on both platforms, and `src/screens/PronunciationScreen.tsx` is the
+screen, reached from the first card in the Talk tab.
+
+Anyone without a microphone — a locked-down browser, a desktop without one, a
+judge who would rather not speak — can upload a recording instead, and it goes
+through exactly the same scoring.
+
+Android still records through a path the analysis cannot read, so it points
+people at the website.
+
+## How the website differs from the phone app
 
 On a computer the app is drawn in a 400px phone-shaped frame in the middle
 of a plain grey page. On a phone browser it fills the screen. The phone
