@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { confirm, notify } from '../lib/ask';
 import { Card } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useProgress } from '../context/ProgressContext';
@@ -17,25 +18,23 @@ export default function SettingsScreen({ onClose }: { onClose: () => void }) {
   const { progress, resetAll } = useProgress();
   const [deleting, setDeleting] = useState(false);
 
-  const confirmRetake = () =>
-    Alert.alert(
+  const confirmRetake = async () => {
+    const yes = await confirm(
       'Retake the placement quiz?',
       'You’ll answer the quiz again to set your level. Your XP, streak and learned words all stay as they are.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Retake quiz', onPress: retakePlacement },
-      ],
+      { confirmText: 'Retake quiz' },
     );
+    if (yes) retakePlacement();
+  };
 
-  const confirmReset = () =>
-    Alert.alert(
+  const confirmReset = async () => {
+    const yes = await confirm(
       'Reset all progress?',
       `This clears your ${progress.xp} XP, your ${progress.streak}-day streak and all ${progress.learned.length} words you’ve learned. Your panda and your daily goal are kept. This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Reset everything', style: 'destructive', onPress: resetAll },
-      ],
+      { confirmText: 'Reset everything', destructive: true },
     );
+    if (yes) resetAll();
+  };
 
   // Deleting is asked twice on purpose: it is the one action here that
   // cannot be undone, and it takes the account itself, not just progress.
@@ -50,42 +49,55 @@ export default function SettingsScreen({ onClose }: { onClose: () => void }) {
       await logOut();
     } catch (e) {
       setDeleting(false);
-      Alert.alert(
+      notify(
         'Could not delete your account',
         e instanceof Error ? e.message : 'Please try again.',
       );
     }
   };
 
-  const askOnceMore = () =>
-    Alert.alert('Last chance', 'There is no way to get your account back.', [
-      { text: 'Keep my account', style: 'cancel' },
-      { text: 'Delete for ever', style: 'destructive', onPress: reallyDelete },
-    ]);
-
-  const confirmDelete = () =>
-    Alert.alert(
+  const confirmDelete = async () => {
+    const yes = await confirm(
       'Delete your account?',
       'This removes your account, your email address and all of your progress from our servers, for good. It cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete account', style: 'destructive', onPress: askOnceMore },
-      ],
+      { confirmText: 'Delete account', destructive: true },
     );
+    if (!yes) return;
+
+    const sure = await confirm(
+      'Last chance',
+      'There is no way to get your account back.',
+      { confirmText: 'Delete for ever', cancelText: 'Keep my account', destructive: true },
+    );
+    if (sure) await reallyDelete();
+  };
 
   // Apple requires a privacy policy anyone can read, so it lives on the
   // website rather than inside the app, and this opens it in the browser.
   const openPrivacy = () => {
-    Linking.openURL(PRIVACY_URL).catch(() =>
-      Alert.alert('Could not open the page', PRIVACY_URL),
-    );
+    Linking.openURL(PRIVACY_URL).catch(() => notify('Could not open the page', PRIVACY_URL));
   };
 
-  const confirmLogOut = () =>
-    Alert.alert('Log out?', 'Your progress is saved — log back in any time to pick up where you left off.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: logOut },
-    ]);
+  // A guest never chose an email or a password and was never shown the ones
+  // the app made up, so there is nothing to log back in with: logging out
+  // ends that account for good. Saying "log back in any time" to a guest
+  // would be a lie that costs them everything they have done.
+  const isGuest = !!user?.email?.endsWith('@techinese.invalid');
+
+  const confirmLogOut = async () => {
+    const yes = isGuest
+      ? await confirm(
+          'Log out and lose this account?',
+          'You started without signing up, so there is no email or password to get back in with. Logging out ends this account and everything in it, for good.',
+          { confirmText: 'Log out anyway', cancelText: 'Stay logged in', destructive: true },
+        )
+      : await confirm(
+          'Log out?',
+          'Your progress is saved — log back in any time to pick up where you left off.',
+          { confirmText: 'Log out', destructive: true },
+        );
+    if (yes) await logOut();
+  };
 
   return (
     <View style={{ flex: 1 }}>
