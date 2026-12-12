@@ -1,0 +1,19 @@
+# Settings for the hosted Supabase project, pushed with `supabase config push`.
+# Only the properties written here are sent; everything else on the project is
+# left exactly as it is. Run `supabase config diff` to see what differs.
+
+project_id = "jlnihsasckwlrafzxmkf"
+
+[auth.email]
+# Accounts are usable the moment someone signs up.
+#
+# Turning this on makes Supabase require a click in a confirmation email before
+# an account can log in. The project does have SMTP configured (Gmail), but
+# those confirmation emails were not arriving, which left people with accounts
+# they could not get into. Gmail is not meant to carry app signup mail and
+# needs a Google App Password rather than an account password.
+#
+# Switch this back to true only once a real transactional email service
+# (Resend, Postmark, SES) is set up and a test confirmation email is confirmed
+# to arrive. Note that password reset also depends on working email.
+enable_confirmations = false
