@@ -33,6 +33,49 @@ export interface AuthService {
    * (App Store Review Guideline 5.1.1(v)).
    */
   deleteAccount(): Promise<void>;
+
+  /**
+   * Make an account and log straight into it, with nothing to fill in.
+   *
+   * This is an ordinary account in every way — progress is saved and synced
+   * the same as anyone else's. The only difference is that the app picks the
+   * email and password instead of asking, so there is nothing between opening
+   * the app and using it.
+   *
+   * Because nobody is ever told those details, logging out of a guest account
+   * means losing it. The Settings screen says so before it logs you out.
+   */
+  continueAsGuest(): Promise<User>;
+}
+
+/**
+ * Credentials for a guest account.
+ *
+ * The address uses `.invalid`, a domain reserved by RFC 2606 that can never be
+ * registered, so a guest address cannot collide with somebody's real email or
+ * accidentally receive mail.
+ */
+export function guestCredentials() {
+  const id = randomHex(8);
+  return {
+    name: 'Guest',
+    email: `guest-${id}@techinese.invalid`,
+    password: `Gst-${randomHex(16)}`,
+  };
+}
+
+/** Random hex, from the system generator where there is one. */
+function randomHex(bytes: number): string {
+  const bag = new Uint8Array(bytes);
+  const webCrypto = (globalThis as { crypto?: Crypto }).crypto;
+  if (webCrypto?.getRandomValues) {
+    webCrypto.getRandomValues(bag);
+  } else {
+    // No system generator on this platform. A guest account holds nothing
+    // sensitive and nobody ever types its password, so this is enough.
+    for (let i = 0; i < bytes; i++) bag[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bag, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** Thrown by signUp/logIn when the account exists but the email isn't confirmed yet. */
@@ -142,5 +185,10 @@ export const localAuthService: AuthService = {
     delete accounts[email];
     await writeAccounts(accounts);
     await AsyncStorage.removeItem(SESSION_KEY);
+  },
+
+  async continueAsGuest() {
+    const { name, email, password } = guestCredentials();
+    return localAuthService.signUp(name, email, password);
   },
 };

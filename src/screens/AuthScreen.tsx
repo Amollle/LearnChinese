@@ -18,7 +18,7 @@ import { colors, radius } from '../theme';
 type Mode = 'signup' | 'login' | 'verify';
 
 export default function AuthScreen() {
-  const { signUp, logIn, verifyEmail, resendCode } = useAuth();
+  const { signUp, logIn, verifyEmail, resendCode, continueAsGuest } = useAuth();
   const [pendingEmail, setPendingEmail] = useState('');
   const [code, setCode] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -35,6 +35,22 @@ export default function AuthScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guestBusy, setGuestBusy] = useState(false);
+
+  // Straight in, with nothing to fill in. A real account is made behind the
+  // scenes, so everything after this works exactly as it does for anyone else.
+  const startAsGuest = async () => {
+    if (busy || guestBusy) return;
+    setError(null);
+    setGuestBusy(true);
+    try {
+      await continueAsGuest();
+      // No setGuestBusy(false): this screen is on its way out.
+    } catch (e) {
+      setGuestBusy(false);
+      setError(e instanceof Error ? e.message : 'Could not start. Please try again.');
+    }
+  };
 
   const submit = async () => {
     setError(null);
@@ -176,6 +192,37 @@ export default function AuthScreen() {
             </Text>
           </Pressable>
         )}
+
+        {mode !== 'verify' && (
+          <View style={styles.guestBlock}>
+            <View style={styles.orRow}>
+              <View style={styles.orLine} />
+              <Text style={styles.orText}>or</Text>
+              <View style={styles.orLine} />
+            </View>
+
+            <Pressable
+              onPress={startAsGuest}
+              disabled={busy || guestBusy}
+              accessibilityRole="button"
+              accessibilityLabel="Skip signing up and start learning now as a guest"
+              style={({ pressed }) => [
+                styles.guestButton,
+                (pressed || guestBusy) && styles.guestButtonPressed,
+                busy && styles.guestButtonOff,
+              ]}
+            >
+              <Text style={styles.guestButtonText}>
+                {guestBusy ? 'Setting you up…' : 'Skip sign up — start learning'}
+              </Text>
+            </Pressable>
+
+            <Text style={styles.guestNote}>
+              No email, no password. Your progress saves as normal, but it lives on this
+              account only — so don&rsquo;t log out if you want to keep it.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -245,4 +292,29 @@ const styles = StyleSheet.create({
   switch: { alignSelf: 'center', marginTop: 20 },
   switchText: { fontSize: 15, color: colors.muted },
   switchLink: { color: colors.red, fontWeight: '700' },
+
+  // The way in for anyone who does not want to make an account: a reviewer,
+  // a judge, or someone trying the app for the first time.
+  guestBlock: { marginTop: 26 },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
+  orLine: { flex: 1, height: 1, backgroundColor: colors.line },
+  orText: { fontSize: 13, fontWeight: '700', color: colors.muted },
+  guestButton: {
+    borderWidth: 2,
+    borderColor: colors.red,
+    borderRadius: radius.md,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+  },
+  guestButtonPressed: { opacity: 0.6 },
+  guestButtonOff: { opacity: 0.4 },
+  guestButtonText: { fontSize: 16, fontWeight: '800', color: colors.red },
+  guestNote: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.muted,
+    textAlign: 'center',
+    marginTop: 10,
+  },
 });

@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { AuthService, NeedsVerificationError, User } from './authService';
+import { AuthService, guestCredentials, NeedsVerificationError, User } from './authService';
 
 /** Accounts stored in Supabase (auth.users + public.profiles). */
 
@@ -141,6 +141,26 @@ export const supabaseAuthService: AuthService = {
     }
 
     await client().auth.signOut().catch(() => {});
+  },
+
+  /**
+   * A guest is a real Supabase account; the app just fills the form in for
+   * them. Signing up returns a session straight away because the project does
+   * not ask for email confirmation (see supabase/config.toml), which is what
+   * makes "no sign up" possible at all.
+   */
+  async continueAsGuest() {
+    const { name, email, password } = guestCredentials();
+    const { data, error } = await client().auth.signUp({
+      email,
+      password,
+      options: { data: { name, guest: true } },
+    });
+    if (error) throw new Error(friendly(error.message));
+    if (!data.session || !data.user) {
+      throw new Error('Could not start a guest account. Please try again.');
+    }
+    return loadProfile(data.user.id, data.user.email ?? email, name);
   },
 
   async updateUser(user) {

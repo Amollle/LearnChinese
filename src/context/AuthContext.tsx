@@ -17,6 +17,7 @@ type AuthContextValue = {
   completePlacement: (level: string, startLessonId: string) => Promise<void>;
   retakePlacement: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+  continueAsGuest: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -57,6 +58,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // on this device until the server has confirmed the account is gone.
   const deleteAccount = useCallback(() => auth.deleteAccount(), []);
 
+  const continueAsGuest = useCallback(async () => {
+    setUser(await auth.continueAsGuest());
+  }, []);
+
   const update = useCallback(
     async (changes: Partial<User>) => {
       if (!user) return;
@@ -79,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const retakePlacement = useCallback(() => update({ placementDone: false }), [update]);
 
   return (
-    <AuthContext.Provider value={{ user, ready, signUp, logIn, logOut, verifyEmail, resendCode, completePlacement, retakePlacement, deleteAccount }}>
+    <AuthContext.Provider value={{ user, ready, signUp, logIn, logOut, verifyEmail, resendCode, completePlacement, retakePlacement, deleteAccount, continueAsGuest }}>
       {children}
     </AuthContext.Provider>
   );
