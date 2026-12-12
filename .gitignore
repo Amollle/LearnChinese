@@ -48,3 +48,7 @@ supabase/.temp/
 
 # Parked Supabase settings, waiting on an AI key
 .env.disabled
+
+# credentials — never commit these
+credentials.json
+secrets.json
