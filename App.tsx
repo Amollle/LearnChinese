@@ -12,6 +12,7 @@ import { lessons } from './src/data/lessons';
 import AuthScreen from './src/screens/AuthScreen';
 import AwardsScreen from './src/screens/AwardsScreen';
 import BadgeAlert from './src/components/BadgeAlert';
+import ConfirmHost from './src/components/ConfirmHost';
 import HomeScreen from './src/screens/HomeScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
@@ -219,6 +220,9 @@ function Main() {
 
       {/* Mounted once here so a badge can arrive whatever screen you are on. */}
       <BadgeAlert />
+
+      {/* The app's own "are you sure?" box, drawn over whatever screen asked. */}
+      <ConfirmHost />
     </View>
   );
 }
