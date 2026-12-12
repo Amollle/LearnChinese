@@ -39,9 +39,14 @@ const tabs: { key: Tab; label: string; icon: string }[] = [
 ];
 
 export default function App() {
-  // the browser page behind the phone-width column, so the edges match
+  // On a computer the app sits in a phone-shaped frame in the middle of a
+  // plain grey page, so it reads as a phone app rather than a stretched
+  // website. None of this touches the phone build.
   useEffect(() => {
-    if (Platform.OS === 'web') document.body.style.backgroundColor = colors.bg;
+    if (Platform.OS !== 'web') return;
+    document.body.style.backgroundColor = WEB_PAGE_BG;
+    document.body.style.margin = '0';
+    document.documentElement.style.backgroundColor = WEB_PAGE_BG;
   }, []);
 
   return (
@@ -236,13 +241,27 @@ function PetTab({ active, onPress }: { active: boolean; onPress: () => void }) {
   );
 }
 
+/** How wide the phone frame is in a browser. Phone-sized, not website-sized. */
+const WEB_FRAME_WIDTH = 400;
+/** The plain page the frame sits on, so the frame's edges are visible. */
+const WEB_PAGE_BG = '#E8E2DA';
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.bg,
-    // in a browser the app is a phone-width column in the middle of the
-    // window rather than a screen-wide stretch of one narrow layout
-    ...Platform.select({ web: { width: '100%', maxWidth: 480, alignSelf: 'center' }, default: {} }),
+    // In a browser: a phone-width column, full height, centred, with the
+    // grey page showing either side of it. On a narrow window the frame
+    // simply fills the width, so a phone browser looks like the app.
+    ...Platform.select({
+      web: {
+        width: '100%',
+        maxWidth: WEB_FRAME_WIDTH,
+        alignSelf: 'center',
+        boxShadow: '0 0 0 1px rgba(43, 33, 24, 0.08), 0 18px 48px rgba(43, 33, 24, 0.14)',
+      },
+      default: {},
+    }),
   },
   loading: { alignItems: 'center', justifyContent: 'center' },
   tabBar: {

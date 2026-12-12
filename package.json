@@ -34,7 +34,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "build:web": "expo export --platform web && cp -R public/. dist/"
+    "build:web": "expo export -p web"
   },
   "private": true
 }

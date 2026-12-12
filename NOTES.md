@@ -19,3 +19,69 @@ git nor a chat message.
 calls it. The AI in the app today is Google Gemini, in
 `supabase/functions/talk/`, using its own key. Switching over means rewriting
 that function's four handlers to call OpenAI through `withKey()`.
+
+## The model
+
+`gpt-5.6-luna`
+
+Found by listing the models the MindDo key can reach, on 12 December 2026.
+The full list was: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini,
+gpt-4o-mini-2024-07-18, gpt-5.6-luna.
+
+## Maybe Later
+
+From [BRIEF.md](BRIEF.md). Not part of the MVP — deliberately left out for now.
+
+- Repeat pronunciation exercises until the learner feels confident.
+- Choose specific topics or themes for vocabulary quizzes.
+- Ask for explanations of pronunciation rules or character meanings.
+- ~~Earn badges or rewards for completing practice sessions.~~ **Built** — 15
+  badges, in `src/data/badges.ts`.
+- ~~Give feedback on the AI's responses, to improve their quality.~~ **Built** —
+  thumbs up and down in Free Talk, fed back into later turns.
+- Set daily reminders for practice. Needs `expo-notifications`, not installed.
+
+## Putting the website online with Vercel
+
+The website and the phone app are the same code. `vercel.json` holds the
+whole setup, following Expo's own guide:
+
+- build: `expo export -p web`
+- output: `dist`
+- every unknown address falls back to the app, so a refresh does not 404
+- `cleanUrls`, so the privacy policy is at `/privacy`
+
+Expo copies everything in `public/` into `dist` by itself — checked, not
+assumed — so the privacy page ships with the site and needs no extra step.
+
+**To deploy:** point Vercel at this repository and accept what `vercel.json`
+says. Or run `npx vercel` from this folder.
+
+**Settings Vercel needs.** Two environment variables, in the Vercel project
+under Settings → Environment Variables:
+
+| name | why |
+|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | the app cannot log anyone in without it |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same |
+
+These are the two in `.env`, which is deliberately not in git. Forgetting
+them produces a site that looks perfect and silently cannot log anyone in.
+
+`KEYGEN_URL` and `KEYGEN_TOKEN` are **not** needed by Vercel. The AI runs on
+Supabase, not on Vercel, and those two are already Supabase secrets.
+
+**After deploying,** the privacy policy moves to
+`https://<your-project>.vercel.app/privacy`. Update `PRIVACY_URL` in
+`src/links.ts` to match, or the link inside the app points at the old
+address.
+
+## How the website differs from the phone app
+
+Everything works in a browser except **speaking practice**. Tone scoring
+needs raw 16 kHz audio and browsers hand back compressed WebM, so the
+microphone is phone-only and the app says so where it appears.
+
+On a computer the app is drawn in a 400px phone-shaped frame in the middle
+of a plain grey page. On a phone browser it fills the screen. The phone
+build is untouched by any of this.
