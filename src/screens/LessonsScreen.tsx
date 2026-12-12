@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import PetBuddy from '../pet/PetBuddy';
 import { useProgress } from '../context/ProgressContext';
@@ -53,8 +53,19 @@ function shortName(title: string) {
 
 export default function LessonsScreen({ onOpenLesson }: { onOpenLesson: (id: string) => void }) {
   const { progress } = useProgress();
-  const { width } = useWindowDimensions();
-  const content = width - PAGE_PADDING * 2;
+  // How wide the path is drawn must come from the space this screen is actually
+  // given, not from the window. On the web the app sits inside a phone-sized
+  // frame that is far narrower than the browser window, and measuring the window
+  // drew the path wider than the frame, so the level banners and the right-hand
+  // lessons were cut off. The window width is only a starting guess, used for
+  // the first render before the real width is known.
+  const { width: windowWidth } = useWindowDimensions();
+  const [frameWidth, setFrameWidth] = useState<number | null>(null);
+  const measure = useCallback((e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    setFrameWidth((prev) => (prev !== null && Math.abs(prev - w) < 1 ? prev : w));
+  }, []);
+  const content = (frameWidth ?? windowWidth) - PAGE_PADDING * 2;
 
   const rows: Row[] = useMemo(() => {
     const out: Row[] = [];
@@ -126,7 +137,7 @@ export default function LessonsScreen({ onOpenLesson }: { onOpenLesson: (id: str
     .join('');
 
   return (
-    <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView onLayout={measure} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
       <View style={styles.titleRow}>
         <Text style={styles.title}>Lessons</Text>
         <PetBuddy size={56} />
