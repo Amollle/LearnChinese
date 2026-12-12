@@ -5,8 +5,10 @@
  * public/privacy.html. Apple requires a public link to it for the App Store
  * listing, and the same link is shown inside the app, in Settings.
  *
- * Change this in one place if the website moves. The GitHub Pages address
- * below is what scripts/publish-web.sh publishes to. If the site moves to
- * Vercel, this becomes https://<your-project>.vercel.app/privacy.html
+ * Change this in one place if the website moves.
+ *
+ * The site is deployed on Vercel from the main branch: every push rebuilds it.
+ * `cleanUrls` in vercel.json means /privacy.html redirects to /privacy, so the
+ * address without the extension is the one to use.
  */
-export const PRIVACY_URL = 'https://amollle.github.io/LearnChineseWeb/privacy.html';
+export const PRIVACY_URL = 'https://techinese.vercel.app/privacy';
