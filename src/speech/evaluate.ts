@@ -261,11 +261,22 @@ export function evaluateAttempt(
   // when the model's own version of it clearly has the textbook tone.
   const refMed = median(r.pitch);
   const refShapeTone = (k: number) => {
-    if (n === 1 || r.cuts.length !== n + 1) return 'ok' as const;
+    if (r.cuts.length !== n + 1) return 'ok' as const;
     const sh = syllableShape(r.pitch, r.cuts[k], r.cuts[k + 1]);
     if (!sh) return 'skip' as const;
     const m = sh.contour.reduce((x, y) => x + y, 0) / 10;
-    return toneVerdict(classifyTone(toneFeatures(sh, m - refMed, r.cuts[k + 1] - r.cuts[k])).probs, word.syllables[k].spoken) === 'ok' ? ('ok' as const) : ('skip' as const);
+    // Measure the model exactly the way the learner is measured below, or the
+    // two are not comparable and the check means nothing.
+    const rel = n > 1 ? m - refMed : 0;
+    const v = toneVerdict(classifyTone(toneFeatures(sh, rel, r.cuts[k + 1] - r.cuts[k])).probs, word.syllables[k].spoken);
+    // Two different bars, for two different situations.
+    // In running speech tones blend into each other, so a syllable is only
+    // judged when the model's own version clearly has the textbook tone.
+    // A word said on its own has no such excuse, so judge it unless the model
+    // recording is confidently a *different* tone — that means the recording
+    // itself is a poor example, and marking anyone against it would be unfair.
+    if (n > 1) return v === 'ok' ? ('ok' as const) : ('skip' as const);
+    return v === 'wrong' ? ('skip' as const) : ('ok' as const);
   };
   const syllables: SyllableResult[] = word.syllables.map((syl, k) => {
     const s = cuts[k], e = cuts[k + 1];
@@ -273,7 +284,8 @@ export function evaluateAttempt(
       return { py: syl.py, expected: 5, heard: null, verdict: 'neutral', message: 'Light and short — no tone here.' };
     }
     if (refShapeTone(k) === 'skip') {
-      return { py: syl.py, expected: syl.spoken, heard: null, verdict: 'neutral', message: 'Said quickly here — just copy the model.' };
+      const why = n > 1 ? 'Said quickly here — just copy the model.' : 'Not scored on this word — just copy the model.';
+      return { py: syl.py, expected: syl.spoken, heard: null, verdict: 'neutral', message: why };
     }
     const shape = syllableShape(f.pitch, s, e);
     if (!shape) {
@@ -300,6 +312,7 @@ export function evaluateAttempt(
   if (allTones && sound === 'good') summary = 'Excellent! Tones and sounds both match. 太棒了!';
   else if (allTones) summary = 'Tones are right! The sounds can be a little clearer.';
   else if (tonesRight === 0 && judged.length) summary = 'Focus on the tones — listen to the model and copy its pitch.';
+  else if (!judged.length) summary = sound === 'good' ? 'Your sounds match the model. 很好!' : 'Close — listen to the model once more and copy the sounds.';
   else summary = 'Close! Check the parts marked below.';
 
   return {

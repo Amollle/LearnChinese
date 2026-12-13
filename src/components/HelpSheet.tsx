@@ -125,7 +125,11 @@ export function PracticeResult({ a }: { a: Attempt }) {
   return (
     <View style={styles.feedbackBox}>
       <Text style={styles.feedbackTitle}>
-        {a.summary} <Text style={styles.feedbackScore}>Tones {a.tonesRight}/{a.tonesJudged}</Text>
+        {a.summary}{' '}
+        {/* "Tones 0/0" says nothing — only show a score when a tone was actually judged. */}
+        {a.tonesJudged > 0 && (
+          <Text style={styles.feedbackScore}>Tones {a.tonesRight}/{a.tonesJudged}</Text>
+        )}
       </Text>
       {needWork.map((s, i) => (
         <Text key={i} style={styles.feedback}>

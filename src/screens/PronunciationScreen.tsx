@@ -38,7 +38,10 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
     [],
   );
   const word = words[index];
-  const english = useMemo(() => allWords.find((w) => w.id === word?.id)?.english ?? '', [word]);
+  // Match on the word itself, not the id: the speech data numbers its words
+  // separately from the lessons, so the two drift apart wherever a lesson word
+  // has no recording (greetings-8 is 请 here and 晚安 there).
+  const english = useMemo(() => allWords.find((w) => w.hanzi === word?.hanzi)?.english ?? '', [word]);
 
   const [reading, setReading] = useState(false);
 

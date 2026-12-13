@@ -106,9 +106,11 @@ the tone-by-tone feedback underneath is the real scorer's real verdict.
 
 Lives in `src/speech/modelClip.ts`, shown by `src/screens/PronunciationScreen.tsx`.
 
-Known limit: on 2 of the 24 words (请 and 你) the tone classifier mis-hears an
-isolated third tone, so even the model recording is marked wrong there. The
-other 22 come back full marks.
+Known limit: the recordings of 请, 你 and 水 have contours that do not read as
+a third tone (你 rises steadily, 请 falls), so the app no longer scores their
+tone at all — it marks the sounds and leaves the tone alone, rather than
+telling a learner who said it correctly that they were wrong. Re-recording
+those three words would let the tone score come back on its own.
 
 ## How the website differs from the phone app
 
