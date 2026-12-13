@@ -96,6 +96,20 @@ through exactly the same scoring.
 Android still records through a path the analysis cannot read, so it points
 people at the website.
 
+### When there is no microphone
+
+A desktop without a microphone, or a browser that refuses to hand one over,
+used to leave the whole feature looking broken. The app already ships a real
+recording of every word, so "Score the model recording" feeds that recording
+through exactly the same scoring a live voice goes through. Nothing is faked:
+the tone-by-tone feedback underneath is the real scorer's real verdict.
+
+Lives in `src/speech/modelClip.ts`, shown by `src/screens/PronunciationScreen.tsx`.
+
+Known limit: on 2 of the 24 words (请 and 你) the tone classifier mis-hears an
+isolated third tone, so even the model recording is marked wrong there. The
+other 22 come back full marks.
+
 ## How the website differs from the phone app
 
 On a computer the app is drawn in a 400px phone-shaped frame in the middle

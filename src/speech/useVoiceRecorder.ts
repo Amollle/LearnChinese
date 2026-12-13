@@ -48,10 +48,10 @@ function browserCanRecord() {
 function micProblem(e: unknown): string {
   const name = (e as { name?: string })?.name ?? '';
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Microphone blocked. Allow it for this site — on a computer, click the padlock in the address bar — then try again.';
+    return 'Microphone blocked. Allow it for this site — on a computer, click the padlock in the address bar — or use the “Score the model recording” button below to see how the scoring works.';
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-    return 'No microphone found. Plug one in, or open this page on your phone, then try again.';
+    return 'No microphone found. Plug one in or open this page on your phone — or use the “Score the model recording” button below to see how the scoring works.';
   }
   if (name === 'NotReadableError') {
     return 'Another app is using the microphone. Close it and try again.';

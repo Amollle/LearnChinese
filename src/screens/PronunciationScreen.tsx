@@ -9,6 +9,7 @@ import { allWords } from '../data/lessons';
 import { speechRefs, speechWords } from '../data/speechRefs';
 import { Attempt, evaluateAttempt, pickCompetitors } from '../speech/evaluate';
 import { useVoiceRecorder } from '../speech/useVoiceRecorder';
+import { canScoreModelClip, modelClipSamples } from '../speech/modelClip';
 import { canPickAudioFile, pickAudioFile } from '../speech/webAudio';
 import { colors, radius } from '../theme';
 
@@ -28,6 +29,8 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [clipUri, setClipUri] = useState<string | null>(null);
   const [scored, setScored] = useState(false);
+  const [source, setSource] = useState<'voice' | 'model' | 'file'>('voice');
+  const [modelBusy, setModelBusy] = useState(false);
 
   // Only words with a reference recording can be scored.
   const words = useMemo(
@@ -39,14 +42,15 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
 
   const [reading, setReading] = useState(false);
 
-  const score = (samples: Float32Array, uri: string) => {
+  const score = (samples: Float32Array, uri: string, from: 'voice' | 'model' | 'file' = 'voice') => {
     if (!word) return;
+    setSource(from);
     const result = evaluateAttempt(samples, word, speechRefs[word.id], pickCompetitors(word, speechWords, speechRefs));
     setAttempt(result);
     setClipUri(uri);
     const perfect = result.ok && result.tonesJudged > 0 && result.tonesRight === result.tonesJudged;
     petReact(perfect ? 'right' : 'wrong');
-    if (perfect && !scored) {
+    if (perfect && !scored && from === 'voice') {
       addXp(5);
       setScored(true);
     }
@@ -54,12 +58,26 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
 
   const rec = useVoiceRecorder(score, 4);
 
-  // The way in when there is no microphone to use.
+  // The way in when there is no microphone: score the word's own recording.
+  const scoreModel = async () => {
+    if (!word || modelBusy) return;
+    rec.setError(null);
+    setModelBusy(true);
+    try {
+      const { samples, uri } = await modelClipSamples(word.hanzi);
+      score(samples, uri, 'model');
+    } catch {
+      rec.setError('Could not load the recording for this word. Check your connection and try again.');
+    }
+    setModelBusy(false);
+  };
+
+  // Or score a recording made somewhere else, such as a phone's voice recorder.
   const uploadInstead = () => {
     rec.setError(null);
     pickAudioFile(
       ({ samples, uri }) => {
-        score(samples, uri);
+        score(samples, uri, 'file');
         setReading(false);
       },
       (message) => {
@@ -75,6 +93,7 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
     setAttempt(null);
     setClipUri(null);
     setScored(false);
+    setSource('voice');
     rec.setError(null);
   };
 
@@ -154,19 +173,49 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
           </Text>
           {rec.error && <Text style={styles.micError}>{rec.error}</Text>}
 
-          {canPickAudioFile() && (
-            <Pressable onPress={uploadInstead} hitSlop={8} style={styles.upload}>
-              <Text style={styles.uploadText}>No microphone? Score a recording instead</Text>
-            </Pressable>
-          )}
         </View>
+
+        {(canScoreModelClip(word.hanzi) || canPickAudioFile()) && (
+          <View style={styles.noMic}>
+            <Text style={styles.noMicTitle}>No microphone?</Text>
+            <Text style={styles.noMicText}>
+              You can still see the scoring. This runs the recording of this word through exactly the same check a
+              live voice goes through, and shows you the feedback it gives.
+            </Text>
+
+            {canScoreModelClip(word.hanzi) && (
+              <Pressable
+                onPress={scoreModel}
+                disabled={modelBusy}
+                accessibilityRole="button"
+                accessibilityLabel="Score the model recording of this word"
+                style={({ pressed }) => [styles.demo, pressed && { opacity: 0.85 }, modelBusy && { opacity: 0.6 }]}
+              >
+                <Text style={styles.demoText}>
+                  {modelBusy ? 'Scoring…' : 'Score the model recording'}
+                </Text>
+              </Pressable>
+            )}
+
+            {canPickAudioFile() && (
+              <Pressable onPress={uploadInstead} hitSlop={8} style={styles.upload}>
+                <Text style={styles.uploadText}>Or pick an audio file from this computer</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
 
         {attempt && rec.state === 'idle' && (
           <View style={styles.resultWrap}>
+            {source !== 'voice' && (
+              <Text style={styles.resultFrom}>
+                {source === 'model' ? 'Scored the model recording' : 'Scored the file you picked'}
+              </Text>
+            )}
             <PracticeResult a={attempt} />
             {clipUri && (
               <Pressable onPress={playMine} hitSlop={8} style={styles.hearMine}>
-                <Text style={styles.link}>▶ Hear my voice</Text>
+                <Text style={styles.link}>▶ {source === 'voice' ? 'Hear my voice' : 'Hear that clip'}</Text>
               </Pressable>
             )}
           </View>
@@ -224,8 +273,30 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  upload: { marginTop: 14 },
+  noMic: {
+    marginTop: 22,
+    padding: 16,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+  },
+  noMicTitle: { fontSize: 15, fontWeight: '800', color: colors.ink },
+  noMicText: { fontSize: 13, lineHeight: 19, color: colors.muted, marginTop: 5, textAlign: 'center' },
+  demo: {
+    marginTop: 13,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: radius.md,
+    backgroundColor: colors.jade,
+  },
+  demoText: { fontSize: 15, fontWeight: '800', color: '#fff' },
+
+  upload: { marginTop: 12 },
   uploadText: { fontSize: 13, fontWeight: '700', color: colors.red, textDecorationLine: 'underline' },
+
+  resultFrom: { fontSize: 12, fontWeight: '800', color: colors.muted, letterSpacing: 0.6, marginBottom: 6 },
 
   resultWrap: { marginTop: 16 },
   hearMine: { alignSelf: 'center', marginTop: 10 },

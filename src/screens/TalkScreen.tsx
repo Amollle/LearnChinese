@@ -64,7 +64,7 @@ export default function TalkScreen({ onOpenChange }: { onOpenChange?: (open: boo
               <Text style={styles.desc}>
                 Speak a word and get your tones scored one by one, with a tip for any you missed.
               </Text>
-              <Text style={styles.partner}>Needs a microphone</Text>
+              <Text style={styles.partner}>Microphone optional</Text>
             </View>
           </Card>
         )}
