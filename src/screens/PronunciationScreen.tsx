@@ -49,7 +49,7 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
   const [scored, setScored] = useState(false);
   const [source, setSource] = useState<'voice' | 'model' | 'file'>('voice');
   const [modelBusy, setModelBusy] = useState(false);
-  // Practising the same word over and over is the point, so keep count and
+  // Practicing the same word over and over is the point, so keep count and
   // hold on to the best go — otherwise a worse try looks like going backwards.
   const [tries, setTries] = useState(0);
   const [best, setBest] = useState<Attempt | null>(null);
@@ -134,7 +134,7 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
   /**
    * Move on, preferring a word the learner has not said they have yet, so the
    * ones still being worked on keep coming back round. When every word is
-   * marked, just step to the next one — practising again is always allowed.
+   * marked, just step to the next one — practicing again is always allowed.
    */
   const nextWord = () => {
     for (let step = 1; step <= words.length; step++) {
@@ -303,7 +303,7 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
                 <Text style={styles.gotItText}>✓ I have this one</Text>
               </Pressable>
               <Pressable onPress={nextWord} hitSlop={8} style={styles.later}>
-                <Text style={styles.laterText}>Practise this later →</Text>
+                <Text style={styles.laterText}>Practice this later →</Text>
               </Pressable>
             </>
           ) : (
@@ -316,7 +316,7 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
                 <Text style={styles.gotItText}>Next word →</Text>
               </Pressable>
               <Pressable onPress={() => word && setWordConfident(word.id, false)} hitSlop={8} style={styles.later}>
-                <Text style={styles.laterText}>Keep practising this one</Text>
+                <Text style={styles.laterText}>Keep practicing this one</Text>
               </Pressable>
             </>
           )}
