@@ -32,7 +32,8 @@ gpt-4o-mini-2024-07-18, gpt-5.6-luna.
 
 From [BRIEF.md](BRIEF.md). Not part of the MVP — deliberately left out for now.
 
-- Repeat pronunciation exercises until the learner feels confident.
+- ~~Repeat pronunciation exercises until the learner feels confident.~~ **Built**
+  — see [Practising until you have it](#practising-until-you-have-it).
 - Choose specific topics or themes for vocabulary quizzes.
 - Ask for explanations of pronunciation rules or character meanings.
 - ~~Earn badges or rewards for completing practice sessions.~~ **Built** — 15
@@ -116,6 +117,28 @@ Checking this: do it in a browser, not in Node. A browser strips the mp3
 encoder padding and Node tools like afconvert keep it, so the same file
 decodes to a different length and borderline words score differently. The
 browser is the path real users take, so it is the one that counts.
+
+## Practising until you have it
+
+Speaking practice lets you say a word as many times as you like and decide
+yourself when you have it. The brief asks for "until the learner feels
+confident", so the learner makes that call, not a score — the app never
+declares someone finished with a word.
+
+- Each go is counted, and the best one is kept, so a worse try does not look
+  like going backwards.
+- "I have this one" marks the word and moves on. "Keep practising this one"
+  takes it back, and stays on the word so you can go again straight away.
+- "Next" skips words already marked, so the ones still being worked on keep
+  coming round. When all of them are marked, a short note says so, and
+  practising any of them again is still allowed.
+- Marking a word earns no XP, so there is nothing to be gained by claiming a
+  word you do not have. XP still comes only from a perfect attempt in your
+  own voice.
+
+Saved as `confidentWords` on the progress record, so it survives a reload and
+follows the account. It is an optional field, so older saved progress loads
+unchanged.
 
 ## How the website differs from the phone app
 

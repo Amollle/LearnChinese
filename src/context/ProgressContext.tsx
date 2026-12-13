@@ -117,6 +117,10 @@ type ProgressContextValue = {
   rateAiReply: (zh: string, good: boolean) => void;
   /** A story was finished (XP only the first time). */
   markStoryRead: (id: string, xp: number) => void;
+  /** Words the learner says they feel confident saying out loud. */
+  confidentWords: string[];
+  /** The learner's own call on whether they have a word yet. */
+  setWordConfident: (wordId: string, confident: boolean) => void;
   /** Words the AI coach saved after a free-talk conversation, newest first. */
   coachWords: CoachWord[];
   /** Save the coach's picks for review, ignoring ones already saved. */
@@ -311,6 +315,21 @@ export function ProgressProvider({ userId, children }: { userId: string; childre
     });
   }, []);
 
+  const confidentWords = useMemo(() => progress.confidentWords ?? [], [progress.confidentWords]);
+
+  const setWordConfident = useCallback((wordId: string, confident: boolean) => {
+    setProgress((p) => {
+      const have = p.confidentWords ?? [];
+      // Nothing to do when it already says what we want — saving an identical
+      // copy would upload progress on every tap.
+      if (have.includes(wordId) === confident) return p;
+      return {
+        ...p,
+        confidentWords: confident ? [...have, wordId] : have.filter((id) => id !== wordId),
+      };
+    });
+  }, []);
+
   const addCoachWords = useCallback((words: CoachWord[]) => {
     setProgress((p) => {
       const saved = p.coachWords ?? [];
@@ -344,7 +363,7 @@ export function ProgressProvider({ userId, children }: { userId: string; childre
   }, [userId]);
 
   return (
-    <ProgressContext.Provider value={{ progress, ready, isLearned, markLearned, addXp, recordQuiz, recordAnswer, completeLesson, dueWordIds, placeOut, dailyGoal, setDailyGoal, updatePet, markWritten, awardCoins, awardCheckpoint, adoptPet, passCheckpoint, markBadgesSeen, rateAiReply, markStoryRead, coachWords, addCoachWords, removeCoachWord, saveWeeklyReport, resetAll }}>
+    <ProgressContext.Provider value={{ progress, ready, isLearned, markLearned, addXp, recordQuiz, recordAnswer, completeLesson, dueWordIds, placeOut, dailyGoal, setDailyGoal, updatePet, markWritten, awardCoins, awardCheckpoint, adoptPet, passCheckpoint, markBadgesSeen, rateAiReply, markStoryRead, confidentWords, setWordConfident, coachWords, addCoachWords, removeCoachWord, saveWeeklyReport, resetAll }}>
       {children}
     </ProgressContext.Provider>
   );

@@ -90,6 +90,9 @@ export type Progress = {
   aiFeedback?: AiVerdict[];
   /** The most recent weekly report, kept so it is not rewritten on every visit. */
   weeklyReport?: WeeklyReport;
+  /** Words the learner has said they feel confident saying out loud. Their own
+   *  judgement, not a score — speaking practice keeps offering the rest. */
+  confidentWords?: string[];
   /** When this copy was last saved (used to pick the newest copy between phone and cloud). */
   savedAt?: number;
 };
