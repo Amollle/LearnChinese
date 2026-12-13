@@ -144,6 +144,13 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
     freshWord((index + 1) % words.length);
   };
 
+  /**
+   * Step back through every word, marked ones included. "Practice this later"
+   * deliberately skips words already marked, which would otherwise leave no
+   * way back to one marked by accident.
+   */
+  const prevWord = () => freshWord((index - 1 + words.length) % words.length);
+
   const gotIt = () => {
     if (!word) return;
     setWordConfident(word.id, true);
@@ -305,6 +312,9 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
               <Pressable onPress={nextWord} hitSlop={8} style={styles.later}>
                 <Text style={styles.laterText}>Practice this later →</Text>
               </Pressable>
+              <Pressable onPress={prevWord} hitSlop={8} style={styles.back1}>
+                <Text style={styles.back1Text}>← Go back a word</Text>
+              </Pressable>
             </>
           ) : (
             <>
@@ -317,6 +327,9 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
               </Pressable>
               <Pressable onPress={() => word && setWordConfident(word.id, false)} hitSlop={8} style={styles.later}>
                 <Text style={styles.laterText}>Keep practicing this one</Text>
+              </Pressable>
+              <Pressable onPress={prevWord} hitSlop={8} style={styles.back1}>
+                <Text style={styles.back1Text}>← Go back a word</Text>
               </Pressable>
             </>
           )}
@@ -433,6 +446,8 @@ const styles = StyleSheet.create({
   gotItText: { fontSize: 16, fontWeight: '800', color: '#fff' },
   later: { marginTop: 12 },
   laterText: { fontSize: 14, fontWeight: '700', color: colors.muted },
+  back1: { marginTop: 10 },
+  back1Text: { fontSize: 13, fontWeight: '700', color: colors.muted, opacity: 0.8 },
 
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 },
   emptyText: { fontSize: 15, color: colors.muted, textAlign: 'center' },

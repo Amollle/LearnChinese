@@ -132,6 +132,9 @@ declares someone finished with a word.
 - "Next" skips words already marked, so the ones still being worked on keep
   coming round. When all of them are marked, a short note says so, and
   practicing any of them again is still allowed.
+- "Go back a word" steps back through every word, marked ones included. Next
+  skips the marked ones, so without it a word marked by accident could not be
+  reached again to undo it.
 - Marking a word earns no XP, so there is nothing to be gained by claiming a
   word you do not have. XP still comes only from a perfect attempt in your
   own voice.
