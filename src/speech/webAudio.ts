@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { resampleTo16k } from './analysis';
+import { SR, resampleTo16k } from './analysis';
 
 /**
  * Turning browser audio into the samples the scoring reads.
@@ -11,15 +11,27 @@ import { resampleTo16k } from './analysis';
  * well on a file somebody recorded elsewhere.
  */
 
-function audioContext(): AudioContext {
+function audioContext(sampleRate?: number): AudioContext {
   const Ctx = window.AudioContext ?? (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) throw new Error('This browser cannot decode audio.');
+  // Ask for the rate the analysis actually wants. Browsers default to 48 kHz,
+  // and dragging that down to 16 kHz with our own resampler blurred the pitch
+  // track enough to mis-hear a third tone. The browser's resampler is far
+  // better than ours, so let it do the work. Not every browser honours the
+  // option, hence the fallback — resampleTo16k still catches those.
+  if (sampleRate) {
+    try {
+      return new Ctx({ sampleRate });
+    } catch {
+      // older browser: fall through to the default rate
+    }
+  }
   return new Ctx();
 }
 
 /** Decode any audio the browser understands into 16 kHz mono samples. */
 export async function decodeBrowserAudio(blob: Blob): Promise<Float32Array> {
-  const ctx = audioContext();
+  const ctx = audioContext(SR);
   try {
     const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
     // Copy: these samples must outlive the context that owns them.

@@ -305,7 +305,13 @@ export function evaluateAttempt(
     return { py: syl.py, expected: syl.spoken, heard: tone, verdict, message };
   });
 
-  const judged = syllables.filter((s) => s.verdict === 'ok' || s.verdict === 'wrong' || s.verdict === 'unclear');
+  // "Not clear" means the app could not tell, which is not evidence that the
+  // learner got it wrong — so for a single word it is not counted as a missed
+  // tone. The coaching line for it still shows. Sentences are left alone: they
+  // soften a confident "wrong" into "unclear" just above, and those should
+  // still count, or a long sentence would score itself as perfect.
+  const counted = (v: SyllableResult['verdict']) => v === 'ok' || v === 'wrong' || (v === 'unclear' && n > 3);
+  const judged = syllables.filter((s) => counted(s.verdict));
   const tonesRight = judged.filter((s) => s.verdict === 'ok').length;
   const allTones = judged.length > 0 && tonesRight === judged.length;
   let summary: string;

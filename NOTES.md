@@ -106,11 +106,16 @@ the tone-by-tone feedback underneath is the real scorer's real verdict.
 
 Lives in `src/speech/modelClip.ts`, shown by `src/screens/PronunciationScreen.tsx`.
 
-Known limit: the recordings of 请, 你 and 水 have contours that do not read as
-a third tone (你 rises steadily, 请 falls), so the app no longer scores their
-tone at all — it marks the sounds and leaves the tone alone, rather than
+Known limit: four single-syllable third-tone words (请, 你, 五, 我) report on
+sounds only. Their recordings do not read as a clear third tone — 你 rises
+steadily, 请 falls — so the app says nothing about the tone rather than
 telling a learner who said it correctly that they were wrong. Re-recording
-those three words would let the tone score come back on its own.
+those words would bring the tone score back on its own.
+
+Checking this: do it in a browser, not in Node. A browser strips the mp3
+encoder padding and Node tools like afconvert keep it, so the same file
+decodes to a different length and borderline words score differently. The
+browser is the path real users take, so it is the one that counts.
 
 ## How the website differs from the phone app
 
