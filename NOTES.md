@@ -15,12 +15,10 @@ Settings: `KEYGEN_URL` and `KEYGEN_TOKEN`, in `.env` locally and as Supabase
 secrets on the server. `KEYGEN_TOKEN` is a password and belongs in neither
 git nor a chat message.
 
-**Status: connected.** `supabase/functions/talk/` calls OpenAI through
-`withKey()`. All four of its jobs — the conversation turn, the end-of-chat
-coach, the written weekly report and the coach-built quiz — go through one
-`ask()` function, so the AI is swapped in exactly one place. Google Gemini was
-removed on 13 December 2026; `git show ai-gemini-working` is the last version
-that used it.
+**Status: not connected yet.** `getKey()` is written and tested, but nothing
+calls it. The AI in the app today is Google Gemini, in
+`supabase/functions/talk/`, using its own key. Switching over means rewriting
+that function's four handlers to call OpenAI through `withKey()`.
 
 ## The model
 
@@ -29,25 +27,6 @@ that used it.
 Found by listing the models the MindDo key can reach, on 12 December 2026.
 The full list was: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini,
 gpt-4o-mini-2024-07-18, gpt-5.6-luna.
-
-**What this model will and will not accept.** Checked against the live API on
-13 December 2026, because getting these wrong is a 400 and no answer at all:
-
-| setting | what works |
-|---|---|
-| token limit | `max_completion_tokens`. `max_tokens` is refused outright. |
-| `temperature` | only the default. Any value, 0.8 included, is refused — so none is sent. |
-| `reasoning_effort` | `none`, `low`, `medium`, `high`, `xhigh`. Not `minimal`. |
-| JSON | `response_format: { type: 'json_object' }`, and the prompt must contain the word "JSON" — all four prompts say "Answer with JSON". |
-
-It is a reasoning model, so its thinking is paid for out of the same allowance
-as its answer. `ask()` therefore asks for six times the tokens it expects, or
-6000, whichever is larger — too tight an allowance gets spent thinking and
-comes back empty. `reasoning_effort` is `none`, which answered a conversation
-turn in 2.0s against 2.9s for `low`.
-
-Three settings can be changed without touching code: `OPENAI_MODEL`,
-`OPENAI_REASONING_EFFORT` and `OPENAI_BASE_URL`, all Supabase secrets.
 
 ## Maybe Later
 
