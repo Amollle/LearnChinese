@@ -6,7 +6,7 @@ import { todayKey, useProgress } from '../context/ProgressContext';
 import ItemArt from '../pet/ItemArt';
 import Panda from '../pet/Panda';
 import { Scene, SCENE_MS, SceneItem, sceneFor, usePandaMotion } from '../pet/PetScene';
-import { chatLine, current, ItemKind, Line, LINES, moodOf, NAME_IDEAS, newPet, PetItem, rewardFor, SHOP, START_COINS, wearItem } from '../pet/petLogic';
+import { chatLine, current, ItemKind, Line, LINES, moodOf, newPet, PetItem, pickNames, rewardFor, SHOP, START_COINS, wearItem } from '../pet/petLogic';
 import { playChinese } from '../services/audio';
 import { colors, radius } from '../theme';
 
@@ -264,6 +264,8 @@ export default function PetScreen({ onClose }: { onClose?: () => void }) {
 
 function Adopt({ onClose, onAdopt }: { onClose?: () => void; onAdopt: (name: string) => void }) {
   const [name, setName] = useState('');
+  // six at a time, picked once on mount — "More ideas" swaps in a fresh six
+  const [ideas, setIdeas] = useState(() => pickNames());
   const ok = name.trim().length > 0;
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -295,9 +297,9 @@ function Adopt({ onClose, onAdopt }: { onClose?: () => void; onAdopt: (name: str
           maxLength={16}
           returnKeyType="done"
         />
-        <Text style={[styles.muted, { marginTop: 10 }]}>Or pick a Chinese name:</Text>
+        <Text style={[styles.muted, { marginTop: 10 }]}>Or pick a Chinese name — tap to hear it:</Text>
         <View style={styles.chips}>
-          {NAME_IDEAS.map((n) => (
+          {ideas.map((n) => (
             <Pressable
               key={n.zh}
               onPress={() => {
@@ -313,6 +315,7 @@ function Adopt({ onClose, onAdopt }: { onClose?: () => void; onAdopt: (name: str
             </Pressable>
           ))}
         </View>
+        <Button title="🎲 More ideas" variant="secondary" onPress={() => setIdeas(pickNames(6, name))} style={{ marginTop: 10 }} />
         <Button title={`Adopt · get ${START_COINS} free coins`} onPress={() => onAdopt(name.trim())} disabled={!ok} style={{ marginTop: 14 }} />
       </Card>
     </ScrollView>

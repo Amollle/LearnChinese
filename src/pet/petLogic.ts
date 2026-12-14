@@ -80,12 +80,55 @@ export function wearItem(wearing: string[], item: PetItem): string[] {
   return [...wearing.filter((w) => !item.slot || slotOf(w) !== item.slot), item.id];
 }
 
-export const NAME_IDEAS = [
+export type NameIdea = { zh: string; py: string; en: string };
+
+/** Name ideas for a new panda. Every one is a real Chinese word, so picking a
+    name teaches a little vocabulary. Several are famous real pandas. */
+export const NAME_IDEAS: NameIdea[] = [
+  // famous real pandas
   { zh: '圆圆', py: 'Yuányuan', en: 'Roundy' },
+  { zh: '团团', py: 'Tuántuan', en: 'Cuddles' },
+  { zh: '花花', py: 'Huāhua', en: 'Flower' },
+  { zh: '福宝', py: 'Fúbǎo', en: 'Lucky Treasure' },
+  { zh: '萌兰', py: 'Ménglán', en: 'Cute Orchid' },
+  { zh: '乐乐', py: 'Lèle', en: 'Joy' },
+  // food, which comes back in the Food & Drink lesson
+  { zh: '汤圆', py: 'Tāngyuán', en: 'Rice Ball' },
+  { zh: '饺子', py: 'Jiǎozi', en: 'Dumpling' },
+  { zh: '包子', py: 'Bāozi', en: 'Bun' },
+  { zh: '糯米', py: 'Nuòmǐ', en: 'Sticky Rice' },
+  { zh: '豆豆', py: 'Dòudou', en: 'Little Bean' },
+  // nature
+  { zh: '雪球', py: 'Xuěqiú', en: 'Snowball' },
+  { zh: '月亮', py: 'Yuèliang', en: 'Moon' },
+  { zh: '星星', py: 'Xīngxing', en: 'Star' },
+  { zh: '竹子', py: 'Zhúzi', en: 'Bamboo' },
+  { zh: '小云', py: 'Xiǎoyún', en: 'Little Cloud' },
+  // describing the panda
   { zh: '胖胖', py: 'Pàngpang', en: 'Chubby' },
   { zh: '小白', py: 'Xiǎobái', en: 'Little White' },
   { zh: '大宝', py: 'Dàbǎo', en: 'Big Treasure' },
 ];
+
+/**
+ * A handful of random name ideas, so the adopt screen stays short and
+ * "more ideas" feels like rolling for a name.
+ * `keep` is a name the learner has already tapped — it stays in the list so
+ * their chosen chip doesn't vanish when they shuffle.
+ */
+export function pickNames(count = 6, keep?: string): NameIdea[] {
+  const pool = [...NAME_IDEAS];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const picked = pool.slice(0, Math.min(count, pool.length));
+  if (keep && !picked.some((n) => n.zh === keep)) {
+    const kept = NAME_IDEAS.find((n) => n.zh === keep);
+    if (kept) picked[0] = kept;
+  }
+  return picked;
+}
 
 export const START_COINS = 30;
 const HUNGER_PER_DAY = 15;
