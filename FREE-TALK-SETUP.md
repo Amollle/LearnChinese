@@ -12,22 +12,26 @@ The same setup switches on two more things:
 - **Made for you** at the top of the **Quiz** tab, where the coach picks the
   words you keep getting wrong.
 
-**This costs nothing.** It uses Google's Gemini, whose free tier needs no
-credit card, and Supabase's free tier for the server part. You only do this
-once.
+It uses OpenAI's `gpt-5.6-luna` through the MindDo key service, and Supabase's
+free tier for the server part. You only do this once.
 
 ---
 
-## 1. Get a free Google AI key
+## 1. Get your key-service details
 
-1. Go to **aistudio.google.com** and sign in with a Google account.
-2. Click **Get API key** → **Create API key**.
-3. Copy it. No card, no billing, nothing to cancel.
+The AI key is not typed in by hand. The server fetches a short-lived one from
+the MindDo key service every time it needs one, using two settings:
 
-Keep it handy for step 4.
+| name | what it is |
+|---|---|
+| `KEYGEN_URL` | the address of the key service |
+| `KEYGEN_TOKEN` | the password that lets this app ask it for a key |
 
-**Never put this key in the app.** Anything inside the app can be read by
-anyone who downloads it. It only ever goes on the server, in step 4.
+Keep both handy for step 4.
+
+**Never put `KEYGEN_TOKEN` in the app, in git, or in a chat message.** Anything
+inside the app can be read by anyone who downloads it, and this token fetches
+working AI keys. It only ever goes on the server, in step 4.
 
 ## 2. Connect the app to your Supabase project
 
@@ -61,14 +65,15 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 Your project ref is the part of your dashboard address between
 `supabase.com/dashboard/project/` and the next `/`.
 
-## 4. Give the server your Google AI key
+## 4. Give the server your key-service details
 
 ```bash
-npx supabase secrets set GEMINI_API_KEY=your-key-here
+npx supabase secrets set KEYGEN_URL=the-address KEYGEN_TOKEN=the-token
 ```
 
-No spaces around the `=`, no quote marks. This stores it on Supabase — not in
-the app, not in this repo.
+No spaces around the `=`, no quote marks. This stores them on Supabase — not
+in the app, not in this repo. Put the same two lines in your local `.env` as
+well, so scripts on your own machine can reach the service.
 
 ## 5. Upload the AI
 
@@ -99,20 +104,25 @@ you restarted with `--clear`.
 Log out and sign up again — now that Supabase is connected, your account is
 created on the server rather than on the phone.
 
-**"Free talk has had a lot of use today."** You hit the free daily limit. It
-resets; come back later. Limits are shown in Google AI Studio.
+**"Free talk has had a lot of use today."** You hit the daily limit. It
+resets; come back later.
 
-**A "model not found" error.** Google renames models over time. Open this in
-a browser, with your key on the end, to see what yours can use:
+**"The AI is having trouble right now."** Something on the server side went
+wrong. The learner never sees the technical reason — it is in the Supabase
+logs, below.
 
-```
-https://generativelanguage.googleapis.com/v1beta/models?key=YOUR_KEY
+**A "model not found" error.** Model names change over time. To see what the
+key can reach, run this in the Terminal (it prints the list and nothing
+secret):
+
+```bash
+curl -s https://api.openai.com/v1/models -H "Authorization: Bearer YOUR_KEY" | grep '"id"'
 ```
 
 Then point the server at one of those names and redeploy:
 
 ```bash
-npx supabase secrets set GEMINI_MODEL=the-name-you-saw
+npx supabase secrets set OPENAI_MODEL=the-name-you-saw
 npx supabase functions deploy talk
 ```
 

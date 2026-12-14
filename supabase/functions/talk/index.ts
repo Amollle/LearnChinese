@@ -1,29 +1,35 @@
 // Free-talk conversations and the end-of-chat coach.
 //
 // This runs on Supabase, not on the phone, so the AI key stays secret.
-// Set it once with:
-//   npx supabase secrets set GEMINI_API_KEY=...
 //
-// It uses Google's Gemini, whose free tier needs no credit card. Get a key at
-// aistudio.google.com. If you ever want a different AI, this file is the only
-// one that changes — the app itself does not care which AI answers.
+// It uses OpenAI, with a short-lived key fetched by `getKey()` next door. There
+// is no API key to set here: `KEYGEN_URL` and `KEYGEN_TOKEN` are the secrets,
+// and `withKey()` fetches, caches and refreshes the key on its own. If you ever
+// want a different AI, this file is the only one that changes — the app itself
+// does not care which AI answers.
 //
 // The app calls this with the learner's Supabase login token; Supabase checks
 // that token before this code runs, so only signed-in learners get through.
 
-const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+import { KeyServiceError, withKey } from '../_shared/getKey.ts';
+
+const OPENAI_BASE = (Deno.env.get('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
 
 /**
- * Which Gemini model to use. Flash is the fast, free-tier one. Google retires
- * these: gemini-2.5-flash stopped being handed out to new keys, which showed up
- * as a 404 saying the model "is no longer available to new users". Its
- * replacement, gemini-3.8-flash, was so new it answered 503 (overloaded) to
- * every real request, so this sits one release back on purpose.
- * If you see that again, run this in a browser to see what your key can use,
- * then set GEMINI_MODEL as a secret to one of those names:
- *   https://generativelanguage.googleapis.com/v1beta/models?key=YOUR_KEY
+ * Which model to use. Set OPENAI_MODEL as a secret to change it without
+ * touching this code — handy if the name changes or it stops being offered.
+ * To see what the key can reach:
+ *   curl https://api.openai.com/v1/models -H "Authorization: Bearer YOUR_KEY"
  */
-const MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.7-flash';
+const MODEL = Deno.env.get('OPENAI_MODEL') ?? 'gpt-5.6-luna';
+
+/**
+ * How hard the model should think first. Everything here is short, structured
+ * and formulaic, so 'none' is plenty — and it answered a conversation turn in
+ * 2.0s against 2.9s for 'low' when measured on 13 December 2026.
+ * Accepted values on gpt-5.6: none, low, medium, high, xhigh.
+ */
+const REASONING_EFFORT = Deno.env.get('OPENAI_REASONING_EFFORT') ?? 'none';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -40,15 +46,6 @@ function json(body: unknown, status = 200) {
   });
 }
 
-/**
- * Models to fall back on, in order, when the one above is overloaded or gone.
- * Set GEMINI_MODEL_FALLBACK as a secret to a comma-separated list to change it.
- */
-const FALLBACK_MODELS = (Deno.env.get('GEMINI_MODEL_FALLBACK') ?? 'gemini-3.5-flash-lite,gemini-flash-latest')
-  .split(',')
-  .map((m) => m.trim())
-  .filter(Boolean);
-
 /** Stop retrying after this long, so the phone's own 30s limit wins first. */
 const RETRY_BUDGET_MS = 20_000;
 
@@ -57,14 +54,27 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** How long to wait on any one model before trying the next. */
 const CALL_TIMEOUT_MS = 10_000;
 
-/** One call to Gemini, given up on if the model does not answer promptly. */
-async function callGemini(model: string, key: string, body: unknown) {
+/**
+ * An HTTP error carrying its status, so `withKey()` can recognise a refused
+ * key (401/403), fetch a fresh one and run the call again.
+ */
+class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+/** One call to OpenAI, given up on if it does not answer promptly. */
+async function callOpenAI(key: string, body: unknown) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), CALL_TIMEOUT_MS);
   try {
-    return await fetch(`${GEMINI_BASE}/${model}:generateContent`, {
+    return await fetch(`${OPENAI_BASE}/chat/completions`, {
       method: 'POST',
-      headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+      headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
       signal: abort.signal,
     });
@@ -75,15 +85,15 @@ async function callGemini(model: string, key: string, body: unknown) {
 
 /** Pull the answer out of a reply, or say usefully why there isn't one. */
 function parseAnswer(data: {
-  candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
-  usageMetadata?: { thoughtsTokenCount?: number };
+  choices?: { message?: { content?: string | null }; finish_reason?: string }[];
+  usage?: { completion_tokens_details?: { reasoning_tokens?: number } };
 }, cap: number) {
-  const candidate = data.candidates?.[0];
-  const text = (candidate?.content?.parts ?? []).map((p) => p.text ?? '').join('');
+  const choice = data.choices?.[0];
+  const text = choice?.message?.content ?? '';
   // enough to tell "thought itself out of budget" from "refused to answer"
   const why =
-    `finish: ${candidate?.finishReason ?? 'unknown'}, ` +
-    `thought tokens: ${data.usageMetadata?.thoughtsTokenCount ?? 0}, cap: ${cap}`;
+    `finish: ${choice?.finish_reason ?? 'unknown'}, ` +
+    `thought tokens: ${data.usage?.completion_tokens_details?.reasoning_tokens ?? 0}, cap: ${cap}`;
 
   if (!text.trim()) throw new Error(`The AI returned no text (${why})`);
 
@@ -95,78 +105,74 @@ function parseAnswer(data: {
   }
 }
 
-/** Ask Gemini for JSON and parse it. */
+/** Ask the AI for JSON and parse it. */
 async function ask(system: string, prompt: string, maxTokens: number) {
-  const key = Deno.env.get('GEMINI_API_KEY');
-  if (!key) throw new Error('GEMINI_API_KEY is not set on the server');
-
-  // Gemini 3 thinks before it answers, and those thoughts are paid for out of
-  // maxOutputTokens. Left alone it thinks at HIGH, which on a small budget can
-  // use the whole allowance and come back with no answer at all. So: think as
-  // little as possible, and leave plenty of room on top of what we expect.
+  // A reasoning model's thinking is paid for out of the same allowance as its
+  // answer, so leave plenty of room on top of the answer we actually expect.
+  // Too tight an allowance is spent thinking and comes back with no text at all.
   const cap = Math.max(maxTokens * 6, 6000);
-  // Google has renamed this setting across model generations, and sends back a
-  // 400 for the spelling a model does not know. Try each, then go without.
-  const THINKING = [{ thinkingLevel: 'MINIMAL' }, { thinkingBudget: 0 }, null];
-  const body = (variant: number) => ({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: {
-      // Gemini can be told to answer in JSON, so there is nothing to strip.
-      responseMimeType: 'application/json',
-      maxOutputTokens: cap,
-      temperature: 0.8,
-      ...(THINKING[variant] ? { thinkingConfig: THINKING[variant] } : {}),
-    },
+
+  // Checked against gpt-5.6-luna on 13 December 2026: it rejects `max_tokens`
+  // (renamed `max_completion_tokens`) and any `temperature` but the default, so
+  // neither is sent. A model that has never heard of `reasoning_effort` answers
+  // 400, so that one is dropped and retried rather than failing the whole turn.
+  const body = (withEffort: boolean) => ({
+    model: MODEL,
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: prompt },
+    ],
+    // Every prompt below says "Answer with JSON", which this mode requires.
+    response_format: { type: 'json_object' },
+    max_completion_tokens: cap,
+    ...(withEffort ? { reasoning_effort: REASONING_EFFORT } : {}),
   });
 
-  // Google answers 503 when a model is busy, which new models often are, and
-  // 404 when this key cannot use it at all. Neither is worth failing on until
-  // we have asked again and tried the other model.
-  // Ask every model once before asking any of them twice. A busy model can sit
-  // on a request for seconds, and spending the whole budget queueing for the
-  // first one is how the fallbacks never got reached.
-  const alive = [MODEL, ...FALLBACK_MODELS].filter((m, i, all) => all.indexOf(m) === i);
-  const until = Date.now() + RETRY_BUDGET_MS;
-  const tried: string[] = [];
-  let outOfQuota = 0;
-  let last = '';
+  // withKey fetches the key, and if OpenAI turns it down as stale it fetches a
+  // fresh one and runs all of this once more.
+  return await withKey(async (key) => {
+    const until = Date.now() + RETRY_BUDGET_MS;
+    let withEffort = true;
+    let last = '';
 
-  for (let round = 0; round < 2 && alive.length; round++) {
-    if (round) await sleep(600);
-    for (const model of [...alive]) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await sleep(600);
       if (Date.now() > until) break;
-      tried.push(model);
 
       let res: Response;
       try {
-        res = await callGemini(model, key, body(0));
-        for (let v = 1; v < THINKING.length && res.status === 400; v++) {
-          res = await callGemini(model, key, body(v));
-        }
+        res = await callOpenAI(key, body(withEffort));
       } catch {
-        last = `${model} did not answer within ${CALL_TIMEOUT_MS / 1000}s`;
+        last = `${MODEL} did not answer within ${CALL_TIMEOUT_MS / 1000}s`;
         continue;
       }
 
       if (res.ok) return parseAnswer(await res.json(), cap);
 
       const detail = await res.text();
-      last = `Gemini ${res.status} on ${model}: ${detail.slice(0, 200)}`;
+      last = `OpenAI ${res.status} on ${MODEL}: ${detail.slice(0, 200)}`;
 
-      // 404: this key cannot use this model. 429: this model's free quota is
-      // spent. Either way stop asking this one — but the others have quotas of
-      // their own, so carry on rather than giving up on the whole turn.
-      if (res.status === 404 || res.status === 429) {
-        if (res.status === 429) outOfQuota++;
-        alive.splice(alive.indexOf(model), 1);
+      // A refused key is withKey's business, not ours: hand it back so it can
+      // fetch a fresh one and try again.
+      if (res.status === 401 || res.status === 403) throw new HttpError(res.status, last);
+
+      // The allowance is spent. The handler at the bottom of this file turns
+      // this into a kind message for the learner.
+      if (res.status === 429) throw new Error('RATE_LIMIT');
+
+      // One 400 may just be `reasoning_effort`; drop it and ask again. A second
+      // 400, or a 404, is a real problem and asking again will not fix it.
+      if (res.status === 400 && withEffort) {
+        withEffort = false;
+        continue;
       }
-    }
-  }
+      if (res.status === 400 || res.status === 404) break;
 
-  // only a real daily cap once every model has said so
-  if (outOfQuota && !alive.length) throw new Error('RATE_LIMIT');
-  throw new Error(`${last || 'Gemini could not be reached'} (tried: ${tried.join(', ')})`);
+      // 5xx: OpenAI is busy. Worth asking again inside the budget.
+    }
+
+    throw new Error(last || 'The AI could not be reached');
+  });
 }
 
 const VOCAB_RULE = (known: string[]) =>
@@ -382,10 +388,19 @@ Deno.serve(async (req: Request) => {
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error('talk function failed:', message);
-    // The free tier has a daily cap; say so in words the learner understands.
+    // There is a daily cap; say so in words the learner understands.
     if (message === 'RATE_LIMIT') {
       return json({ error: 'Free talk has had a lot of use today. Please try again later.' }, 429);
     }
-    return json({ error: message }, 500);
+    // The key service could not hand us a working key. Its message is already
+    // written for the learner, so pass that on instead of a raw server error.
+    if (e instanceof KeyServiceError) {
+      return json({ error: message }, 503);
+    }
+    // Anything else — a bad model name, OpenAI having a bad day, a bug in here
+    // — is nothing the learner can act on, and "Server error 500" on screen
+    // during a lesson helps nobody. The real reason is in the log above; what
+    // they see stays kind, as BRIEF.md's safety plan asks.
+    return json({ error: 'The AI is having trouble right now. Please try again in a moment.' }, 503);
   }
 });

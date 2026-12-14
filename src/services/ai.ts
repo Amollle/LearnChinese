@@ -3,7 +3,7 @@ import type { WeekStats } from './weekStats';
 
 /**
  * Talks to the `talk` function running on Supabase, which is what actually
- * calls Claude. The API key lives there, never in the app.
+ * calls the AI. The API key lives there, never in the app.
  *
  * Free talk needs the internet and a signed-in account. When it isn't set up,
  * `aiConfigured` is false and the Talk tab only offers the scripted
@@ -96,6 +96,11 @@ async function call<T>(payload: Record<string, unknown>): Promise<T> {
       if (res.status === 429) {
         // the free AI tier has a daily cap — the server words this for us
         throw new AiUnavailable(messageIn(text) ?? 'Free talk has had a lot of use today. Please try again later.');
+      }
+      if (res.status === 503) {
+        // the AI itself is reachable but having a bad moment — again, the
+        // server sends a message meant for the learner, so show that
+        throw new AiUnavailable(messageIn(text) ?? 'The AI is unavailable right now. Please try again in a moment.');
       }
       throw new Error(`Server error ${res.status}: ${text.slice(0, 200)}`);
     }
