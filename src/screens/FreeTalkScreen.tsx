@@ -140,6 +140,9 @@ function Chat({
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // What "Try again" should re-run. Set alongside every error so a failed
+  // call is recoverable without closing the conversation.
+  const [retry, setRetry] = useState<(() => void) | null>(null);
   const [ended, setEnded] = useState(false);
   const [showPinyin, setShowPinyin] = useState(true);
   const [showEnglish, setShowEnglish] = useState(false);
@@ -157,22 +160,30 @@ function Chat({
   const liked = feedback.filter((f) => f.good).slice(-6).map((f) => f.zh);
   const verdictOf = (zh: string) => feedback.find((f) => f.zh === zh.trim())?.good;
 
+  /** The partner's first line. Pulled out of the effect so "Try again" can
+      re-run it without tripping the started.current guard below. */
+  const openTalk = async () => {
+    setError(null);
+    setRetry(null);
+    setBusy(true);
+    try {
+      const r = await takeTurn({ situation, known, history: [], avoid, liked });
+      setMessages([{ from: 'partner', ...r.partner }]);
+      setSuggestions(r.suggestions);
+      playChinese(r.partner.zh);
+    } catch (e) {
+      setError(friendly(e));
+      setRetry(() => openTalk);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   /** Open the conversation once. */
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    (async () => {
-      try {
-        const r = await takeTurn({ situation, known, history: [], avoid, liked });
-        setMessages([{ from: 'partner', ...r.partner }]);
-        setSuggestions(r.suggestions);
-        playChinese(r.partner.zh);
-      } catch (e) {
-        setError(friendly(e));
-      } finally {
-        setBusy(false);
-      }
-    })();
+    openTalk();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -186,6 +197,7 @@ function Chat({
     if (!said || busy) return;
     setDraft('');
     setError(null);
+    setRetry(null);
     setSuggestions([]);
 
     // When correcting, drop that message and everything after it first.
@@ -211,6 +223,7 @@ function Chat({
       setMessages(base);
       setDraft(said);
       setError(friendly(e));
+      setRetry(() => () => send(said, replacing));
     } finally {
       setBusy(false);
     }
@@ -243,6 +256,7 @@ function Chat({
     setSuggestions([]);
     setEnded(false);
     setError(null);
+    setRetry(null);
     setBusy(true);
     try {
       const r = await takeTurn({
@@ -265,6 +279,7 @@ function Chat({
       // nothing was lost — put the conversation back as it was
       setMessages(keep);
       setError(friendly(e));
+      setRetry(() => () => regenerate(index));
     } finally {
       setBusy(false);
     }
@@ -273,6 +288,7 @@ function Chat({
   const finish = async () => {
     setCoaching(true);
     setError(null);
+    setRetry(null);
     const xp = 10 + turns * 3;
     try {
       const c = await getCoaching({ situation, known, history: historyFor(messages) });
@@ -284,6 +300,7 @@ function Chat({
       petReact('done');
     } catch (e) {
       setError(friendly(e));
+      setRetry(() => finish);
     } finally {
       setCoaching(false);
     }
@@ -370,6 +387,20 @@ function Chat({
         {!!error && (
           <Card style={styles.errorCard}>
             <Text style={styles.errorText}>{error}</Text>
+            {!!retry && (
+              <Button
+                title="Try again"
+                variant="secondary"
+                disabled={busy || coaching}
+                onPress={() => {
+                  const again = retry;
+                  setError(null);
+                  setRetry(null);
+                  again();
+                }}
+                style={{ marginTop: 10 }}
+              />
+            )}
           </Card>
         )}
 
