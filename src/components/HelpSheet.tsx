@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { convoRefs, convoWords } from '../data/convoRefs';
 import { ConvoNode, ConvoReply } from '../data/conversations';
+import { useProgress } from '../context/ProgressContext';
 import { playChinese } from '../services/audio';
 import { Attempt, evaluateAttempt } from '../speech/evaluate';
 import { useVoiceRecorder } from '../speech/useVoiceRecorder';
@@ -22,6 +23,7 @@ export default function HelpSheet({
   onClose: () => void;
   onUseReply: (reply: ConvoReply) => void;
 }) {
+  const { recordAttempt } = useProgress();
   const [practiceFor, setPracticeFor] = useState<string | null>(null);
   const [result, setResult] = useState<Record<string, Attempt>>({});
   const replies = node.replies.filter((r, i, a) => a.findIndex((x) => x.zh === r.zh) === i);
@@ -35,6 +37,7 @@ export default function HelpSheet({
       .slice(0, 8)
       .map((k) => ({ id: k, ref: convoRefs[k] }));
     const a = evaluateAttempt(samples, w, convoRefs[practiceFor], [...others, ...extra].slice(0, 10));
+    recordAttempt(w.id, a);
     setResult((r) => ({ ...r, [practiceFor]: a }));
   });
 

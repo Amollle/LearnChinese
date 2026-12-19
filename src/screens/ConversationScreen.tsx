@@ -24,7 +24,7 @@ const PARTNER_AVATAR: Record<string, string> = {
 };
 
 export default function ConversationScreen({ scenario, onClose }: { scenario: Scenario; onClose: () => void }) {
-  const { addXp } = useProgress();
+  const { addXp, recordAttempt } = useProgress();
   const [nodeId, setNodeId] = useState<string>(scenario.start);
   const [messages, setMessages] = useState<Message[]>([]);
   const [waiting, setWaiting] = useState(false); // partner is "typing"
@@ -86,6 +86,7 @@ export default function ConversationScreen({ scenario, onClose }: { scenario: Sc
     }
     const reply = replies.find((r) => r.zh === pick.id)!;
     const a = evaluateAttempt(samples, convoWords[reply.zh], convoRefs[reply.zh]);
+    recordAttempt(convoWords[reply.zh].id, a);
     let note = '🎙️ Understood!';
     if (a.ok && a.tonesJudged > 0) {
       const wrong = a.syllables.filter((s) => s.verdict === 'wrong');

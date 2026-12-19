@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PetState } from '../pet/petLogic';
+import type { ToneAttempt, ToneDay } from '../speech/history';
 
 /**
  * Where the learner's progress is saved.
@@ -54,6 +55,23 @@ export type WeeklyReport = {
   madeOn: string;
 };
 
+/** The AI's reading of how the learner's tones are going. The numbers and the
+ *  graph are worked out by the app — this is only the words around them. */
+export type ToneAnalysis = {
+  headline: string;
+  summary: string;
+  strongest: string;
+  weakest: string;
+  /** Why this particular tone mix-up is a common one, in plain English. */
+  whyItHappens: string;
+  drill: { zh: string; py: string; en: string }[];
+  encouragement: string;
+  /** The day it was written, and how many tones had been judged by then, so
+   *  it is only rebuilt once there is meaningfully more to read. */
+  madeOn: string;
+  madeAt: number;
+};
+
 export type Progress = {
   learned: string[];
   xp: number;
@@ -93,6 +111,15 @@ export type Progress = {
   /** Words the learner has said they feel confident saying out loud. Their own
    *  judgement, not a score — speaking practice keeps offering the rest. */
   confidentWords?: string[];
+  /** Recent speaking attempts in full, for the Records page. Audio is never
+   *  kept — only which tone was expected and which one was heard. */
+  toneHistory?: ToneAttempt[];
+  /** Per-day, per-tone right-and-total counts. Small, so months can be kept,
+   *  and it is what the tone graph is drawn from. */
+  toneDays?: Record<string, ToneDay>;
+  /** The last AI reading of the tone history, kept so it is not rebuilt (and
+   *  re-billed) on every visit, the same way weeklyReport is. */
+  toneAnalysis?: ToneAnalysis;
   /** When this copy was last saved (used to pick the newest copy between phone and cloud). */
   savedAt?: number;
 };

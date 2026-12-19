@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabaseConfigured } from '../lib/supabase';
-import { AiVerdict, CoachWord, DayLog, emptyProgress, localProgressStore, Progress, ProgressStore, WeeklyReport } from '../services/progressStore';
+import { AiVerdict, CoachWord, DayLog, emptyProgress, localProgressStore, Progress, ProgressStore, ToneAnalysis, WeeklyReport } from '../services/progressStore';
+import type { Attempt } from '../speech/evaluate';
+import { recordAttempt as recordToneAttempt } from '../speech/history';
 import { supabaseProgressStore } from '../services/supabaseProgressStore';
 import { current as currentPet, PetState } from '../pet/petLogic';
 
@@ -129,6 +131,9 @@ type ProgressContextValue = {
   removeCoachWord: (zh: string) => void;
   /** Keep the coach's written week-in-review, so it is not rewritten on every visit. */
   saveWeeklyReport: (report: WeeklyReport) => void;
+  /** Keep how one spoken attempt went. Audio is never stored. */
+  recordAttempt: (wordId: string, attempt: Attempt) => void;
+  saveToneAnalysis: (analysis: ToneAnalysis) => void;
   resetAll: () => void;
 };
 
@@ -348,6 +353,16 @@ export function ProgressProvider({ userId, children }: { userId: string; childre
     setProgress((p) => ({ ...p, weeklyReport: report }));
   }, []);
 
+  /** Keep how a spoken attempt went, so Records can show whether the learner
+   *  is improving. The audio itself is never stored or sent anywhere. */
+  const recordAttempt = useCallback((wordId: string, attempt: Attempt) => {
+    setProgress((p) => ({ ...p, ...recordToneAttempt(p, wordId, attempt) }));
+  }, []);
+
+  const saveToneAnalysis = useCallback((analysis: ToneAnalysis) => {
+    setProgress((p) => ({ ...p, toneAnalysis: analysis }));
+  }, []);
+
   const coachWords = progress.coachWords ?? [];
 
   const today = todayKey();
@@ -363,7 +378,7 @@ export function ProgressProvider({ userId, children }: { userId: string; childre
   }, [userId]);
 
   return (
-    <ProgressContext.Provider value={{ progress, ready, isLearned, markLearned, addXp, recordQuiz, recordAnswer, completeLesson, dueWordIds, placeOut, dailyGoal, setDailyGoal, updatePet, markWritten, awardCoins, awardCheckpoint, adoptPet, passCheckpoint, markBadgesSeen, rateAiReply, markStoryRead, confidentWords, setWordConfident, coachWords, addCoachWords, removeCoachWord, saveWeeklyReport, resetAll }}>
+    <ProgressContext.Provider value={{ progress, ready, isLearned, markLearned, addXp, recordQuiz, recordAnswer, completeLesson, dueWordIds, placeOut, dailyGoal, setDailyGoal, updatePet, markWritten, awardCoins, awardCheckpoint, adoptPet, passCheckpoint, markBadgesSeen, rateAiReply, markStoryRead, confidentWords, setWordConfident, coachWords, addCoachWords, removeCoachWord, saveWeeklyReport, recordAttempt, saveToneAnalysis, resetAll }}>
       {children}
     </ProgressContext.Provider>
   );

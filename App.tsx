@@ -17,6 +17,7 @@ import HomeScreen from './src/screens/HomeScreen';
 import ReviewScreen from './src/screens/ReviewScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import WeeklyReportScreen from './src/screens/WeeklyReportScreen';
+import RecordsScreen from './src/screens/RecordsScreen';
 import TalkScreen from './src/screens/TalkScreen';
 import PicturesScreen from './src/screens/PicturesScreen';
 import PlacementScreen from './src/screens/PlacementScreen';
@@ -108,6 +109,7 @@ function Main() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [awardsOpen, setAwardsOpen] = useState(false);
+  const [recordsOpen, setRecordsOpen] = useState(false);
   const [quizPreset, setQuizPreset] = useState<string | null>(null);
   // the open book in the Stories tab (null = the bookshelf)
   const [storyId, setStoryId] = useState<string | null>(null);
@@ -129,6 +131,10 @@ function Main() {
         setAwardsOpen(false);
         return true;
       }
+      if (recordsOpen) {
+        setRecordsOpen(false);
+        return true;
+      }
       if (reviewOpen) {
         setReviewOpen(false);
         return true;
@@ -144,7 +150,7 @@ function Main() {
       return false;
     });
     return () => sub.remove();
-  }, [openLessonId, tab, reviewOpen, settingsOpen, reportOpen, awardsOpen]);
+  }, [openLessonId, tab, reviewOpen, settingsOpen, reportOpen, awardsOpen, recordsOpen]);
 
   if (!ready) {
     return (
@@ -157,11 +163,13 @@ function Main() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <View style={{ flex: 1, paddingBottom: openLesson || reviewOpen || settingsOpen || reportOpen || awardsOpen || (tab === 'talk' && talkOpen) ? insets.bottom : 0 }}>
+      <View style={{ flex: 1, paddingBottom: openLesson || reviewOpen || settingsOpen || reportOpen || awardsOpen || recordsOpen || (tab === 'talk' && talkOpen) ? insets.bottom : 0 }}>
         {settingsOpen ? (
           <SettingsScreen onClose={() => setSettingsOpen(false)} />
         ) : reportOpen ? (
           <WeeklyReportScreen onClose={() => setReportOpen(false)} />
+        ) : recordsOpen ? (
+          <RecordsScreen onClose={() => setRecordsOpen(false)} />
         ) : awardsOpen ? (
           <AwardsScreen onClose={() => setAwardsOpen(false)} />
         ) : reviewOpen ? (
@@ -185,6 +193,7 @@ function Main() {
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenReport={() => setReportOpen(true)}
             onOpenAwards={() => setAwardsOpen(true)}
+            onOpenRecords={() => setRecordsOpen(true)}
           />
         ) : tab === 'learn' ? (
           <LessonsScreen onOpenLesson={setOpenLessonId} />
@@ -201,7 +210,7 @@ function Main() {
         )}
       </View>
 
-      {!openLesson && !reviewOpen && !settingsOpen && !reportOpen && !awardsOpen && !(tab === 'talk' && talkOpen) && (
+      {!openLesson && !reviewOpen && !settingsOpen && !reportOpen && !awardsOpen && !recordsOpen && !(tab === 'talk' && talkOpen) && (
         <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
           {tabs.map((t) => {
             const active = t.key === tab;

@@ -138,7 +138,7 @@ export default function StepPlayer({
 const TONE_COLORS = ['#7A6E64', '#C8312B', '#E0A526', '#2E8B6E', '#3B6FB6', '#7A6E64'];
 
 function SpeakCard({ word, onTried }: { word: Word; onTried: () => void }) {
-  const { addXp } = useProgress();
+  const { addXp, recordAttempt } = useProgress();
   const sw = speechWords.find((s) => s.id === word.id);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [uri, setUri] = useState<string | null>(null);
@@ -147,6 +147,7 @@ function SpeakCard({ word, onTried }: { word: Word; onTried: () => void }) {
   const rec = useVoiceRecorder((samples, fileUri) => {
     if (!sw) return;
     const a = evaluateAttempt(samples, sw, speechRefs[sw.id], pickCompetitors(sw, speechWords, speechRefs));
+    recordAttempt(sw.id, a);
     setAttempt(a);
     setUri(fileUri);
     onTried();

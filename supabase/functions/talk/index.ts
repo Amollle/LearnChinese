@@ -330,6 +330,58 @@ async function handleReport(body: { stats?: unknown; known?: string[] }) {
 }
 
 /**
+ * A reading of how the learner's tones are going.
+ *
+ * The app has already worked out every number and drawn the graph from its
+ * own records — this only writes the words around them. No audio is ever sent
+ * here; recordings never leave the phone. All this sees is counts.
+ */
+async function handleTones(body: { stats?: unknown; known?: string[] }) {
+  const stats = JSON.stringify(body.stats ?? {});
+  const known = Array.isArray(body.known) ? body.known.map(String) : [];
+
+  const system =
+    `You are a kind Mandarin teacher explaining to a beginner, often a child, how their tone ` +
+    `pronunciation is going. Speak directly to them in warm, plain English a ten-year-old could read. ` +
+    `Be encouraging but honest — if a tone is going badly, say so gently and make it feel fixable.\n\n` +
+    `Never invent numbers or facts. Use only the counts you are given, and do not read a trend into ` +
+    `one or two attempts. The app already shows the numbers and the graph on screen, so your job is to ` +
+    `say what they mean, not to repeat them back.\n\n` +
+    `${VOCAB_RULE(known)}\n\n` +
+    `Answer with JSON in this shape:\n` +
+    `{\n` +
+    `  "headline": "four to six warm words summing it up",\n` +
+    `  "summary": "two or three sentences on how their tones are going overall",\n` +
+    `  "strongest": "one sentence on the tone they do best, naming it",\n` +
+    `  "weakest": "one sentence on the tone that needs the most work, naming it",\n` +
+    `  "whyItHappens": "two sentences explaining why that particular mix-up is a common one",\n` +
+    `  "drill": [ { "zh": "...", "py": "...", "en": "..." } ],\n` +
+    `  "encouragement": "one warm sentence to end on"\n` +
+    `}\n\n` +
+    `"whyItHappens" is the most valuable part. The learner can already see which tone they get wrong; ` +
+    `what they cannot see is why. Explain the confusion in terms of how the two tones sound — for ` +
+    `example that 2nd and 3rd tone both rise at the end, so they are the classic mix-up. Only explain ` +
+    `a confusion the numbers actually show.\n\n` +
+    `"drill" holds three or four words worth practising for the weakest tone, chosen from words the ` +
+    `learner already knows wherever possible. Return an empty list if there is not enough to go on.`;
+
+  const out = await ask(
+    system,
+    `Here is how the learner's spoken tones have gone, as counts:\n${stats}\n\nWrite the analysis.`,
+    1400,
+  );
+  return json({
+    headline: String(out.headline ?? 'Your tones'),
+    summary: String(out.summary ?? ''),
+    strongest: String(out.strongest ?? ''),
+    weakest: String(out.weakest ?? ''),
+    whyItHappens: String(out.whyItHappens ?? ''),
+    drill: Array.isArray(out.drill) ? out.drill.slice(0, 4) : [],
+    encouragement: String(out.encouragement ?? ''),
+  });
+}
+
+/**
  * A quiz aimed at what the learner keeps getting wrong.
  *
  * This only ever returns ids that the app sent in, never Chinese of its own,
@@ -377,6 +429,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     if (body.action === 'coach') return await handleCoach(body);
     if (body.action === 'report') return await handleReport(body);
+    if (body.action === 'tones') return await handleTones(body);
     if (body.action === 'quiz') return await handleQuiz(body);
     return await handleTurn(body);
   } catch (e) {

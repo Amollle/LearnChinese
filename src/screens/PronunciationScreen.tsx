@@ -42,7 +42,7 @@ function bestLine(a: Attempt): string {
 }
 
 export default function PronunciationScreen({ onClose }: { onClose: () => void }) {
-  const { addXp, confidentWords, setWordConfident } = useProgress();
+  const { addXp, confidentWords, setWordConfident, recordAttempt } = useProgress();
   const [index, setIndex] = useState(0);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [clipUri, setClipUri] = useState<string | null>(null);
@@ -80,6 +80,10 @@ export default function PronunciationScreen({ onClose }: { onClose: () => void }
     setClipUri(uri);
     setTries((n) => n + 1);
     setBest((b) => (b === null || howGood(result) > howGood(b) ? result : b));
+    // Keep it for Records — but only the learner's own voice. Scoring the
+    // app's own model recording would inflate the graph with a near-perfect
+    // result they never actually said.
+    if (from !== 'model') recordAttempt(word.id, result);
     const perfect = result.ok && result.tonesJudged > 0 && result.tonesRight === result.tonesJudged;
     petReact(perfect ? 'right' : 'wrong');
     if (perfect && !scored && from === 'voice') {

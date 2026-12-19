@@ -33,6 +33,30 @@ export type Coaching = {
   phrases: CoachPhrase[];
 };
 
+/** What the app tells the AI about the learner's tones. Counts only — never audio. */
+export type ToneStats = {
+  /** Per tone ("1".."5"), how many were right out of how many were judged. */
+  perTone: Record<string, { ok: number; n: number }>;
+  /** Day by day, oldest first: the date and the percentage right that day. */
+  byDay: { date: string; pct: number; n: number }[];
+  /** The commonest mix-ups: said `to` when `from` was meant. */
+  confusions: { from: number; to: number; count: number }[];
+  /** Words practised most, so the drill can use ones they have met. */
+  words: string[];
+  totalJudged: number;
+};
+
+/** The AI's words about the tones. Every number in the app comes from the app. */
+export type WrittenToneAnalysis = {
+  headline: string;
+  summary: string;
+  strongest: string;
+  weakest: string;
+  whyItHappens: string;
+  drill: CoachPhrase[];
+  encouragement: string;
+};
+
 /** The coach's written week in review. The numbers stay in the app; this is the words. */
 export type WrittenReport = {
   headline: string;
@@ -137,6 +161,17 @@ export function takeTurn(args: {
 /** A written report on the learner's week, from numbers the app worked out. */
 export function getWeeklyReport(args: { stats: WeekStats; known: string[] }): Promise<WrittenReport> {
   return call<WrittenReport>({ action: 'report', ...args });
+}
+
+/**
+ * A reading of how the learner's spoken tones are going.
+ *
+ * Only counts are sent. The recordings themselves never leave the phone, and
+ * the graph is drawn by the app from the same numbers, so the AI cannot
+ * invent a trend that isn't there.
+ */
+export function getToneAnalysis(args: { stats: ToneStats; known: string[] }): Promise<WrittenToneAnalysis> {
+  return call<WrittenToneAnalysis>({ action: 'tones', ...args });
 }
 
 /** A quiz aimed at the words the learner keeps getting wrong. */

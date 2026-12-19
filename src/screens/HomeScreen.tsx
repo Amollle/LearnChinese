@@ -11,6 +11,7 @@ import { pictographs } from '../data/pictographs';
 import { stories } from '../data/stories';
 import { storyForYou } from '../stories/storyLogic';
 import { weekStats } from '../services/weekStats';
+import { attemptsJudged, recordedDays } from '../speech/history';
 import { colors, radius } from '../theme';
 import { GearIcon } from '../components/icons';
 import PetHero from '../pet/PetHero';
@@ -43,6 +44,7 @@ export default function HomeScreen({
   onOpenSettings,
   onOpenReport,
   onOpenAwards,
+  onOpenRecords,
 }: {
   onOpenLesson: (id: string) => void;
   onOpenTab: (tab: JumpTab) => void;
@@ -51,6 +53,7 @@ export default function HomeScreen({
   onOpenSettings: () => void;
   onOpenReport: () => void;
   onOpenAwards: () => void;
+  onOpenRecords: () => void;
 }) {
   const { progress, dueWordIds, dailyGoal } = useProgress();
   const [goalPickerOpen, setGoalPickerOpen] = useState(false);
@@ -64,6 +67,8 @@ export default function HomeScreen({
   const nextDone = nextLesson.words.filter((w) => progress.learned.includes(w.id)).length;
   const goalReached = progress.xpToday >= dailyGoal;
   const week = weekStats(progress, allWords);
+  const spokenDays = recordedDays(progress.toneDays).length;
+  const spokenTones = attemptsJudged(progress.toneDays);
 
   const pet = progress.pet ? current(progress.pet) : undefined;
   const petMood = pet ? moodOf(pet) : undefined;
@@ -170,6 +175,25 @@ export default function HomeScreen({
             <Text style={styles.weekFootItem}>
               <Text style={styles.weekFootNum}>{week.shakyCount}</Text> need work
             </Text>
+          </View>
+        </Card>
+      </Pressable>
+
+      <Pressable onPress={onOpenRecords} accessibilityRole="button" accessibilityLabel="Open your speaking records">
+        <Card style={[styles.block, styles.recordsCard]}>
+          <View style={styles.weekTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.recordsLabel}>🎙️ RECORDS</Text>
+              <Text style={styles.weekHeadline}>
+                {spokenDays === 0
+                  ? 'Your speaking, day by day'
+                  : `${spokenTones} tones scored over ${spokenDays} ${spokenDays === 1 ? 'day' : 'days'}`}
+              </Text>
+              <Text style={styles.recordsSub}>
+                {spokenDays === 0 ? 'Say a word out loud to start one' : 'See whether your tones are improving'}
+              </Text>
+            </View>
+            <Text style={styles.weekArrow}>→</Text>
           </View>
         </Card>
       </Pressable>
@@ -394,6 +418,9 @@ const styles = StyleSheet.create({
   tileBadgeOn: { color: '#9A6B00', fontWeight: '800' },
 
   weekCard: { backgroundColor: colors.goldSoft, borderWidth: 2, borderColor: colors.gold },
+  recordsCard: { backgroundColor: colors.jadeSoft, borderWidth: 2, borderColor: colors.jade },
+  recordsLabel: { fontSize: 11, fontWeight: '800', color: '#1F6A52', letterSpacing: 1 },
+  recordsSub: { fontSize: 12, color: '#1F6A52', marginTop: 3 },
   weekTop: { flexDirection: 'row', alignItems: 'center' },
   weekLabel: { fontSize: 11, fontWeight: '800', color: '#9A6B00', letterSpacing: 1 },
   weekHeadline: { fontSize: 21, fontWeight: '800', color: colors.ink, marginTop: 3 },
