@@ -51,7 +51,7 @@ const hanziFor = (id: string) =>
  * scorer recorded. The AI button only adds words around them, so nothing on
  * this page can be invented.
  */
-export default function RecordsScreen({ onClose }: { onClose: () => void }) {
+export default function RecordsScreen({ onClose }: { onClose?: () => void }) {
   const { progress, saveToneAnalysis } = useProgress();
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,9 +95,13 @@ export default function RecordsScreen({ onClose }: { onClose: () => void }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.header}>
-        <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back to home">
-          <Text style={styles.back}>‹ Home</Text>
-        </Pressable>
+        {onClose ? (
+          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back to home">
+            <Text style={styles.back}>‹ Home</Text>
+          </Pressable>
+        ) : (
+          <View style={{ width: 60 }} />
+        )}
         <Text style={styles.headerTitle}>Records</Text>
         <View style={{ width: 60 }} />
       </View>

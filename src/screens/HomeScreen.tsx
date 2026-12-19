@@ -19,7 +19,7 @@ import ItemArt from '../pet/ItemArt';
 import { current, moodOf } from '../pet/petLogic';
 
 /** The tabs a tile can jump to. Home and the panda have their own buttons. */
-type JumpTab = 'learn' | 'stories' | 'talk' | 'pictures' | 'quiz';
+type JumpTab = 'learn' | 'stories' | 'talk' | 'pictures' | 'quiz' | 'badges' | 'records';
 
 function wordOfTheDay() {
   const key = todayKey();
@@ -43,8 +43,6 @@ export default function HomeScreen({
   onOpenPet,
   onOpenSettings,
   onOpenReport,
-  onOpenAwards,
-  onOpenRecords,
 }: {
   onOpenLesson: (id: string) => void;
   onOpenTab: (tab: JumpTab) => void;
@@ -52,8 +50,6 @@ export default function HomeScreen({
   onOpenPet: () => void;
   onOpenSettings: () => void;
   onOpenReport: () => void;
-  onOpenAwards: () => void;
-  onOpenRecords: () => void;
 }) {
   const { progress, dueWordIds, dailyGoal } = useProgress();
   const [goalPickerOpen, setGoalPickerOpen] = useState(false);
@@ -218,7 +214,7 @@ export default function HomeScreen({
           label="Records"
           badge={spokenDays === 0 ? 'none yet' : `${spokenTones} tones`}
           tint={colors.redSoft}
-          onPress={onOpenRecords}
+          onPress={() => onOpenTab('records')}
         />
       </Row>
 
@@ -247,7 +243,7 @@ export default function HomeScreen({
           label="Badges"
           badge={`${earnedCount(progress)}/${badges.length}`}
           tint={colors.goldSoft}
-          onPress={onOpenAwards}
+          onPress={() => onOpenTab('badges')}
         />
       </Row>
 

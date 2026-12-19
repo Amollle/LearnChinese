@@ -20,17 +20,19 @@ const SECTIONS: { tier: BadgeTier; label: string; blurb: string }[] = [
   { tier: 'great', label: 'THE LONG RUN', blurb: 'These take a while — that’s the point' },
 ];
 
-export default function AwardsScreen({ onClose }: { onClose: () => void }) {
+export default function AwardsScreen({ onClose }: { onClose?: () => void }) {
   const { progress } = useProgress();
   const earned = earnedCount(progress);
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={styles.header}>
-        <Pressable onPress={onClose} hitSlop={12}>
-          <Text style={styles.back}>‹ Home</Text>
-        </Pressable>
-      </View>
+      {!!onClose && (
+        <View style={styles.header}>
+          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back to home">
+            <Text style={styles.back}>‹ Home</Text>
+          </Pressable>
+        </View>
+      )}
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Badges</Text>
 

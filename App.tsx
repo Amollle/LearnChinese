@@ -28,16 +28,19 @@ import PetScreen from './src/screens/PetScreen';
 import StoriesScreen from './src/screens/StoriesScreen';
 import { colors } from './src/theme';
 
-type Tab = 'home' | 'learn' | 'stories' | 'pet' | 'talk' | 'pictures' | 'quiz';
+type Tab = 'home' | 'learn' | 'stories' | 'pet' | 'talk' | 'pictures' | 'quiz' | 'badges' | 'records';
 
+// Four either side of the panda, so the raised button sits dead centre.
 const tabs: { key: Tab; label: string; icon: string }[] = [
   { key: 'home', label: 'Home', icon: '🏠' },
   { key: 'learn', label: 'Learn', icon: '📖' },
   { key: 'stories', label: 'Stories', icon: '📚' },
-  { key: 'pet', label: 'Panda', icon: '🐼' },
   { key: 'talk', label: 'Talk', icon: '💬' },
-  { key: 'pictures', label: 'Pictures', icon: '🖼️' },
+  { key: 'pet', label: 'Panda', icon: '🐼' },
+  { key: 'pictures', label: 'Pics', icon: '🖼️' },
   { key: 'quiz', label: 'Quiz', icon: '✏️' },
+  { key: 'badges', label: 'Badges', icon: '🏅' },
+  { key: 'records', label: 'Records', icon: '🎙️' },
 ];
 
 export default function App() {
@@ -108,8 +111,6 @@ function Main() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const [awardsOpen, setAwardsOpen] = useState(false);
-  const [recordsOpen, setRecordsOpen] = useState(false);
   const [quizPreset, setQuizPreset] = useState<string | null>(null);
   // the open book in the Stories tab (null = the bookshelf)
   const [storyId, setStoryId] = useState<string | null>(null);
@@ -127,14 +128,6 @@ function Main() {
         setReportOpen(false);
         return true;
       }
-      if (awardsOpen) {
-        setAwardsOpen(false);
-        return true;
-      }
-      if (recordsOpen) {
-        setRecordsOpen(false);
-        return true;
-      }
       if (reviewOpen) {
         setReviewOpen(false);
         return true;
@@ -150,7 +143,7 @@ function Main() {
       return false;
     });
     return () => sub.remove();
-  }, [openLessonId, tab, reviewOpen, settingsOpen, reportOpen, awardsOpen, recordsOpen]);
+  }, [openLessonId, tab, reviewOpen, settingsOpen, reportOpen]);
 
   if (!ready) {
     return (
@@ -163,15 +156,11 @@ function Main() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <View style={{ flex: 1, paddingBottom: openLesson || reviewOpen || settingsOpen || reportOpen || awardsOpen || recordsOpen || (tab === 'talk' && talkOpen) ? insets.bottom : 0 }}>
+      <View style={{ flex: 1, paddingBottom: openLesson || reviewOpen || settingsOpen || reportOpen || (tab === 'talk' && talkOpen) ? insets.bottom : 0 }}>
         {settingsOpen ? (
           <SettingsScreen onClose={() => setSettingsOpen(false)} />
         ) : reportOpen ? (
           <WeeklyReportScreen onClose={() => setReportOpen(false)} />
-        ) : recordsOpen ? (
-          <RecordsScreen onClose={() => setRecordsOpen(false)} />
-        ) : awardsOpen ? (
-          <AwardsScreen onClose={() => setAwardsOpen(false)} />
         ) : reviewOpen ? (
           <ReviewScreen onClose={() => setReviewOpen(false)} />
         ) : openLesson ? (
@@ -192,8 +181,6 @@ function Main() {
             onOpenPet={() => setTab('pet')}
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenReport={() => setReportOpen(true)}
-            onOpenAwards={() => setAwardsOpen(true)}
-            onOpenRecords={() => setRecordsOpen(true)}
           />
         ) : tab === 'learn' ? (
           <LessonsScreen onOpenLesson={setOpenLessonId} />
@@ -205,12 +192,16 @@ function Main() {
           <TalkScreen onOpenChange={setTalkOpen} />
         ) : tab === 'pictures' ? (
           <PicturesScreen />
+        ) : tab === 'badges' ? (
+          <AwardsScreen />
+        ) : tab === 'records' ? (
+          <RecordsScreen />
         ) : (
           <QuizScreen presetLessonId={quizPreset} onPresetUsed={() => setQuizPreset(null)} />
         )}
       </View>
 
-      {!openLesson && !reviewOpen && !settingsOpen && !reportOpen && !awardsOpen && !recordsOpen && !(tab === 'talk' && talkOpen) && (
+      {!openLesson && !reviewOpen && !settingsOpen && !reportOpen && !(tab === 'talk' && talkOpen) && (
         <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
           {tabs.map((t) => {
             const active = t.key === tab;
@@ -304,6 +295,6 @@ const styles = StyleSheet.create({
   petBtnActive: { backgroundColor: colors.jade },
   dot: { position: 'absolute', top: 2, right: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.red, borderWidth: 2, borderColor: '#fff' },
   tabIcon: { fontSize: 22 },
-  tabLabel: { fontSize: 11, color: colors.muted, fontWeight: '600' },
+  tabLabel: { fontSize: 10, color: colors.muted, fontWeight: '600' },
   tabLabelActive: { color: colors.red, fontWeight: '800' },
 });
