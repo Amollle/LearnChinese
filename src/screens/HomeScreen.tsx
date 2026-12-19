@@ -179,25 +179,6 @@ export default function HomeScreen({
         </Card>
       </Pressable>
 
-      <Pressable onPress={onOpenRecords} accessibilityRole="button" accessibilityLabel="Open your speaking records">
-        <Card style={[styles.block, styles.recordsCard]}>
-          <View style={styles.weekTop}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.recordsLabel}>🎙️ RECORDS</Text>
-              <Text style={styles.weekHeadline}>
-                {spokenDays === 0
-                  ? 'Your speaking, day by day'
-                  : `${spokenTones} tones scored over ${spokenDays} ${spokenDays === 1 ? 'day' : 'days'}`}
-              </Text>
-              <Text style={styles.recordsSub}>
-                {spokenDays === 0 ? 'Say a word out loud to start one' : 'See whether your tones are improving'}
-              </Text>
-            </View>
-            <Text style={styles.weekArrow}>→</Text>
-          </View>
-        </Card>
-      </Pressable>
-
       <Text style={styles.sectionLabel}>PRACTICE</Text>
       <Row>
         <Tile
@@ -231,6 +212,13 @@ export default function HomeScreen({
           badge={`${scenarios.length} chats`}
           tint={colors.jadeSoft}
           onPress={() => onOpenTab('talk')}
+        />
+        <Tile
+          emoji="🎙️"
+          label="Records"
+          badge={spokenDays === 0 ? 'none yet' : `${spokenTones} tones`}
+          tint={colors.redSoft}
+          onPress={onOpenRecords}
         />
       </Row>
 
@@ -418,9 +406,6 @@ const styles = StyleSheet.create({
   tileBadgeOn: { color: '#9A6B00', fontWeight: '800' },
 
   weekCard: { backgroundColor: colors.goldSoft, borderWidth: 2, borderColor: colors.gold },
-  recordsCard: { backgroundColor: colors.jadeSoft, borderWidth: 2, borderColor: colors.jade },
-  recordsLabel: { fontSize: 11, fontWeight: '800', color: '#1F6A52', letterSpacing: 1 },
-  recordsSub: { fontSize: 12, color: '#1F6A52', marginTop: 3 },
   weekTop: { flexDirection: 'row', alignItems: 'center' },
   weekLabel: { fontSize: 11, fontWeight: '800', color: '#9A6B00', letterSpacing: 1 },
   weekHeadline: { fontSize: 21, fontWeight: '800', color: colors.ink, marginTop: 3 },
